@@ -50,6 +50,21 @@ try {
 // 키 두 개를 지우는 것뿐이라 표시 없이 매번 돌립니다.
 cleanupRetiredMedaliKeys();
 
+// 화면 주소 옮김(스토어 앱 1.0.13~, docs/release/10-cloudflare-move.md): 옛 주소 기록을 앱이 뜨기 전에 넣지 못하고
+// 사용자가 앱을 먼저 연 경우에만, 네이티브가 받아 둔 묶음을 여기서 합칩니다. KataMove 다리가 없는 앱(관리자판·회원판·1.0.12)은 지나갑니다.
+try {
+  if (typeof (window as unknown as { KataMove?: unknown }).KataMove === "object") {
+    import("./lib/originMoveMerge")
+      .then((m) => m.runPendingOriginMerge())
+      .then((r) => {
+        if (r === "merged") window.location.reload();
+      })
+      .catch(() => {});
+  }
+} catch (e) {
+  // 무시
+}
+
 // 앱 자동 업데이트: 앱이 포그라운드로 돌아올 때마다 새 버전이 있는지 확인하고,
 // 서비스워커가 새 버전으로 교체되면 "화면이 가려져 있을 때만" 새로고침합니다(출시 전 점검 C-04).
 //   - 처음 설치(이 페이지를 불러올 때 서비스워커가 없던 경우)의 첫 교체는 새 버전이 아니므로 새로고침하지 않습니다.
