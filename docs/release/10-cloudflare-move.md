@@ -8,7 +8,8 @@
 2. 기기 저장분은 출처(주소)마다 따로라 그대로면 기록이 사라져 보인다. 1.0.13 이 처음 켜질 때 **네이티브가 옛 주소의 저장분을 묶어 새 주소에 넣고 나서** 앱 화면을 연다.
 3. HQ 의 기본 생각(옛 주소를 열어 기존 백업 묶음을 만들고 새 주소에서 되돌리기)을 한 가지 고쳤다 — 옛 주소·새 주소 모두 **APK 안에 담은 작은 페이지**를 네이티브가 가로채 돌려준다. 인터넷도, 옛 주소의 서버(GitHub Pages)도 필요 없고, 앱 코드가 새 주소의 저장소를 건드리기 전에 끝난다.
 4. 넣는 방식은 "그대로 옮기기"(열쇠 기준 덮어쓰기)라 두 번 돌아도 두 배가 되지 않는다. 로그인 세션·결제 확인 대기·훈장 날짜별 점수·기기 번호까지 그대로 따라가 다시 로그인할 필요가 없다. 새 주소를 이미 쓴 뒤라면 기존 되돌리기(합치기)로 넣는다.
-5. 옛 주소 저장분은 읽기만 하고 지우지 않는다. 웹 쪽(묶기·넣기·합치기·끝남 표시·작은 페이지 빌드)과 시험은 이 브랜치에 있고, 네이티브(워크플로 안 Java)와 서버·Cloudflare 설정은 이 문서에 목록·코드 조각으로만 적었다.
+5. 옛 주소 저장분은 읽기만 하고 지우지 않는다. 웹 쪽(묶기·넣기·합치기·끝남 표시·작은 페이지 빌드)과 시험은 이 브랜치에 있고, 서버·Cloudflare 설정은 이 문서에 목록으로만 적었다.
+6. **2단계(2026-12-01, Arga 승인 뒤)**: 네이티브(`build-store.yml` 의 MainActivity)에 옮김 장치와 내부 시험용 "실패 흉내" 스위치를 넣었다(5-2). 로컬 Android 빌드와 에뮬레이터에서 옛 앱(1.0.12 코드) → 새 앱 순서로 실제로 옮겨지는 것을 확인했다(9-3).
 
 ## 1. 스토어 앱이 화면 주소를 정하는 곳
 
@@ -160,259 +161,28 @@ localStorage 는 한 출처에 5MB 남짓이라 통째로 옮겨도 작다. 하�
 
 다리 안전: 다리 메서드는 **지금 웹뷰 주소가 두 출처의 `/__kata_move/` 이거나(내보내기·넣기) 새 출처의 앱일 때(합치기)만** 응답하고, 끝나면 묶음 파일을 지운다(묶음에는 로그인 세션이 들어 있다). 묶음 파일은 앱 전용 폴더에 있고 매니페스트가 `allowBackup="false"` 라 기기 백업에도 실리지 않는다.
 
-### 5-2. `build-store.yml` 에 넣을 것 (이번에는 고치지 않음)
+### 5-2. `build-store.yml` — 2단계에서 넣음 (2026-12-01, 정본은 워크플로 파일)
 
-**(a) 빌드 단계** — `Create store Android project` 앞에:
+1단계에서 이 자리에 적어 두었던 코드 조각은 실제 워크플로에 넣으면서 다듬었으므로 지웠다(두 벌이 되지 않게). 정본은 `.github/workflows/build-store.yml` 이다.
 
-```yaml
-      - name: Setup Node 20 (주소 옮김 페이지)
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: 주소 옮김 페이지 묶기 (APK 안 assets/kata_move/index.html)
-        run: |
-          npm ci
-          node scripts/build-origin-move.mjs app/src/main/assets
-          test -s app/src/main/assets/kata_move/index.html
-```
+| 바뀐 곳 | 내용 |
+|---|---|
+| `on.workflow_dispatch.inputs.failsim` | 손으로 돌릴 때만 고를 수 있는 "실패 흉내" 스위치(기본 꺼짐). `release/public` push 로 도는 빌드는 언제나 꺼짐 |
+| 단계 "실패 흉내 스위치" | `KATA_MOVE_FAILSIM=1/0` 을 정하고, 켜졌으면 경고 주석 |
+| 단계 "Setup Node 20"·"주소 옮김 페이지 묶기" | `npm ci` → `node scripts/build-origin-move.mjs app/src/main/assets` → `assets/kata_move/index.html` |
+| `app/build.gradle` | `BuildConfig.MOVE_FAIL_SIM`(상수), 켠 빌드는 `versionName` 이 `1.0.N-failsim` |
+| `MainActivity` 상수 | `APP_BASE = https://kata.naruve.app/idkr-buddy/` · `OLD_ORIGIN` · `NEW_ORIGIN` · `MOVE_PATH = /__kata_move/index.html` · 단계 시간 한도 90초 · 조각 256K 글자 |
+| `MainActivity` 옮김 | 다리 `KataMove`(지금 페이지가 옮김 페이지·새 주소 앱일 때만 응답) · `shouldInterceptRequest`(옮기는 중에만, 두 출처의 `MOVE_PATH` 만) · `onPageStarted`(지금 주소) · 상태(SharedPreferences `kata_origin_move`) · 묶음 파일(`files/origin-move/dump.json`, `.part` 로 쓰고 이름 바꿈, 끝나면 지움) · 기다림/실패 화면([다시 시도] [나중에 하기]) · 자동 재시도 두 번(두 번째는 lite) · 옮기는 중 뒤로가기 막음 · 옮김 뒤 첫 화면 열 때 뒤로가기 기록 지움 · 옮기는 중 옮김 페이지를 못 열면 인터넷 안내 대신 옮김 실패로 |
+| `onCreate` | 상태가 `done`·`merge` 면 바로 앱, 그 밖이면 옮김(`skipped` 는 조용히 — 실패해도 막지 않고 앱) |
+| 단계 "산출물 검사" | dex 에서 흉내 표시 글자 `KATA_MOVE_FAILSIM_USED` 를 세어 꺼진 빌드는 0, 켠 빌드는 1 이상이어야 통과 · `kata_move/index.html` 이 들어 있어야 통과 |
+| 산출물 | 꺼진 빌드 `kata-kata-store-aab`(그대로) · 켠 빌드 `kata-kata-store-aab-FAILSIM-internal-only`(7일) |
 
-**(b) Java** — `MainActivity` 에 더할 것(큰따옴표 이스케이프 없이 씀 — CLAUDE.md 금지 사항). 기존 `APP_BASE`·`isInAppUrl`·`onCreate` 의 마지막 `loadUrl` 만 바꾸고 나머지는 덧붙인다.
+**실패 흉내가 하는 일** (켠 빌드만): 옮김을 시작하면 실패 화면이 한 번 뜰 때까지 내보내기를 실패로 친다(자동 재시도 두 번도 실패 → 실패 화면). 실패 화면이 한 번 뜨면 흉내는 끝난다.
+그 뒤 [다시 시도]는 실제로 옮기고(그대로 넣기 길), [나중에 하기]는 앱을 연 뒤 다음 실행에 조용히 다시 옮긴다(새 주소를 이미 썼으면 합치기 길).
+실패 화면 아래에 "내부 시험용 빌드 · 기록 옮기기 실패 흉내 켜짐" 이 보인다.
 
-```java
-// import 추가: android.content.SharedPreferences, android.os.Handler, android.os.Looper,
-//              java.io.InputStream, java.io.FileInputStream, java.nio.charset.StandardCharsets
-
-private static final String APP_BASE   = "https://kata.naruve.app/idkr-buddy/";   // 새 주소 (Arga 결정)
-private static final String OLD_ORIGIN = "https://cura4world.github.io";
-private static final String NEW_ORIGIN = "https://kata.naruve.app";
-private static final String MOVE_PATH  = "/__kata_move/index.html";
-private static final long   MOVE_STEP_TIMEOUT_MS = 90000L;
-
-private final Handler moveHandler = new Handler(Looper.getMainLooper());
-private Runnable moveTimeout;
-private View moveView;
-private TextView moveTitle;
-private TextView moveSub;
-private LinearLayout moveButtons;
-private int moveAttempts = 0;
-private boolean moveLite = false;
-private volatile String currentUrl = "";
-private final ArrayList<String> movePut = new ArrayList<>();
-private List<String> moveChunks = null;
-
-private SharedPreferences movePrefs() { return getSharedPreferences("kata_origin_move", MODE_PRIVATE); }
-private String moveState() { return movePrefs().getString("state", ""); }
-private void setMoveState(String s) { movePrefs().edit().putString("state", s).apply(); }
-private File moveFile() { return new File(new File(getFilesDir(), "origin-move"), "dump.json"); }
-
-private boolean onMovePage(String origin) {
-    String u = currentUrl;
-    return u != null && u.startsWith(origin + MOVE_PATH);
-}
-
-private class MoveBridge {
-    @JavascriptInterface
-    public void put(int i, int n, String text) {
-        if (!onMovePage(OLD_ORIGIN) || n < 1 || i < 0 || i >= n) return;
-        synchronized (movePut) {
-            while (movePut.size() < n) movePut.add(null);
-            movePut.set(i, text);
-        }
-    }
-
-    @JavascriptInterface
-    public int chunkCount() {
-        if (!onMovePage(NEW_ORIGIN) && !currentUrl.startsWith(APP_BASE)) return 0;
-        List<String> c = loadChunks();
-        return c == null ? 0 : c.size();
-    }
-
-    @JavascriptInterface
-    public String chunk(int i) {
-        if (!onMovePage(NEW_ORIGIN) && !currentUrl.startsWith(APP_BASE)) return "";
-        List<String> c = loadChunks();
-        return (c == null || i < 0 || i >= c.size()) ? "" : c.get(i);
-    }
-
-    @JavascriptInterface
-    public String hash() { return movePrefs().getString("hash", ""); }
-
-    @JavascriptInterface
-    public String pending() {
-        return "merge".equals(moveState()) && currentUrl.startsWith(APP_BASE) ? movePrefs().getString("hash", "") : "";
-    }
-
-    @JavascriptInterface
-    public void finish(final String stage, final String hash, final String resultJson) {
-        runOnUiThread(() -> onMoveFinish(stage, hash, resultJson));
-    }
-
-    @JavascriptInterface
-    public void fail(final String stage, final String code) {
-        runOnUiThread(() -> onMoveFail(stage, code));
-    }
-}
-
-// 묶음 파일을 256K 글자 조각으로 (받아 넣기 페이지·앱 합치기가 당겨 감)
-private synchronized List<String> loadChunks() {
-    if (moveChunks != null) return moveChunks;
-    try {
-        File f = moveFile();
-        if (!f.exists()) return null;
-        byte[] buf = new byte[(int) f.length()];
-        InputStream in = new FileInputStream(f);
-        try {
-            int off = 0;
-            while (off < buf.length) {
-                int r = in.read(buf, off, buf.length - off);
-                if (r < 0) break;
-                off += r;
-            }
-        } finally {
-            in.close();
-        }
-        String text = new String(buf, StandardCharsets.UTF_8);
-        List<String> parts = new ArrayList<>();
-        int size = 256 * 1024;
-        for (int i = 0; i < text.length(); i += size) parts.add(text.substring(i, Math.min(text.length(), i + size)));
-        if (parts.isEmpty()) parts.add("");
-        moveChunks = parts;
-        return parts;
-    } catch (Throwable t) {
-        return null;
-    }
-}
-
-// 웹뷰의 /__kata_move/ 요청을 APK 안 페이지로 (WebViewClient 에 더함)
-@Override
-public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-    Uri u = request.getUrl();
-    String origin = u.getScheme() + "://" + u.getHost();
-    if ((OLD_ORIGIN.equals(origin) || NEW_ORIGIN.equals(origin)) && MOVE_PATH.equals(u.getPath())) {
-        try {
-            return new WebResourceResponse("text/html", "utf-8", getAssets().open("kata_move/index.html"));
-        } catch (Exception e) {
-            return null;
-        }
-    }
-    return null;
-}
-// onPageStarted 에서 currentUrl = url;  (다리가 지금 페이지를 알도록)
-
-private void startMove() {
-    showMoveView("기록을 옮기는 중입니다", "앱 주소가 바뀌어, 이 폰에 있는 단어장과 학습 기록을 새 주소로 옮기고 있습니다. 잠시만 기다려 주세요.", false);
-    if ("exported".equals(moveState()) && moveFile().exists()) {
-        moveImportStep();
-    } else {
-        moveExportStep();
-    }
-}
-
-private void moveExportStep() {
-    synchronized (movePut) { movePut.clear(); }
-    armMoveTimeout("export");
-    webView.loadUrl(OLD_ORIGIN + MOVE_PATH + "?m=export" + (moveLite ? "&lite=1" : ""));
-}
-
-private void moveImportStep() {
-    moveChunks = null;
-    armMoveTimeout("import");
-    webView.loadUrl(NEW_ORIGIN + MOVE_PATH + "?m=import");
-}
-
-private void onMoveFinish(String stage, String hash, String resultJson) {
-    if ("export".equals(stage)) {
-        if (!writeDump(hash)) { onMoveFail("export", "WRITE_FAILED"); return; }
-        movePrefs().edit().putString("state", "exported").putString("hash", hash).apply();
-        moveImportStep();
-        return;
-    }
-    if ("import".equals(stage)) {
-        cancelMoveTimeout();
-        String plan = "";
-        try { plan = new JSONObject(resultJson).optString("plan", ""); } catch (Exception e) { plan = ""; }
-        if ("merge".equals(plan)) {
-            setMoveState("merge"); // 앱이 켜진 뒤 합침 (main.tsx → originMoveMerge.ts)
-        } else {
-            finishMoveDone();
-        }
-        openAppAfterMove();
-        return;
-    }
-    if ("merge".equals(stage)) {
-        finishMoveDone();
-    }
-}
-
-private void onMoveFail(String stage, String code) {
-    cancelMoveTimeout();
-    if ("merge".equals(stage)) return; // 합치기 실패: state=merge 그대로, 다음 실행에 다시
-    moveAttempts++;
-    if (moveAttempts == 1) { moveExportStep(); return; }            // 한 번은 조용히 다시
-    if (moveAttempts == 2) { moveLite = true; moveExportStep(); return; } // 큰 묶음이면 다시 만들 수 있는 글을 빼고
-    showMoveView("기록을 옮기지 못했습니다",
-        "기록은 이 폰에 그대로 남아 있습니다. 다시 시도하거나, 먼저 앱을 쓰고 다음에 켤 때 다시 옮길 수 있습니다.", true);
-}
-
-private boolean writeDump(String hash) {
-    try {
-        StringBuilder sb = new StringBuilder();
-        synchronized (movePut) {
-            for (String s : movePut) { if (s == null) return false; sb.append(s); }
-        }
-        // 지문 계산은 웹과 같은 FNV 두 벌 — 여기서는 글 길이만 대조하고, 받아 넣기 페이지가 전체 지문을 다시 확인한다
-        if (!hash.endsWith("-" + Long.toString(sb.length(), 36))) return false;
-        File dir = moveFile().getParentFile();
-        if (!dir.exists()) dir.mkdirs();
-        File part = new File(dir, "dump.json.part");
-        FileOutputStream out = new FileOutputStream(part);
-        try { out.write(sb.toString().getBytes(StandardCharsets.UTF_8)); out.flush(); } finally { out.close(); }
-        return part.renameTo(moveFile());
-    } catch (Throwable t) {
-        return false;
-    }
-}
-
-private void finishMoveDone() {
-    setMoveState("done");
-    moveChunks = null;
-    try { moveFile().delete(); } catch (Throwable ignored) {}
-}
-
-private void openAppAfterMove() {
-    hideMoveView();
-    webView.clearHistory();
-    webView.loadUrl(APP_BASE);
-}
-
-// "나중에 하기": state=skipped 로 두고 앱을 엶. 다음 실행 때 다시 시도(그때는 합치기 길)
-private void skipMove() {
-    cancelMoveTimeout();
-    setMoveState("skipped");
-    openAppAfterMove();
-}
-
-private void armMoveTimeout(final String stage) {
-    cancelMoveTimeout();
-    moveTimeout = () -> onMoveFail(stage, "TIMEOUT");
-    moveHandler.postDelayed(moveTimeout, MOVE_STEP_TIMEOUT_MS);
-}
-
-private void cancelMoveTimeout() {
-    if (moveTimeout != null) moveHandler.removeCallbacks(moveTimeout);
-    moveTimeout = null;
-}
-
-// onCreate 끝(setContentView·상단바 색 다음)의 첫 화면 열기를 이렇게:
-//   webView.addJavascriptInterface(new MoveBridge(), "KataMove");   // 다른 다리와 같은 자리에서
-//   moveView = buildMoveView(); root.addView(moveView, MATCH_PARENT);  // offlineView 와 같은 방식
-//   if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-//       if ("done".equals(moveState())) webView.loadUrl(APP_BASE); else startMove();
-//   }
-// showMoveView(제목, 설명, 버튼 보이기) / hideMoveView() / buildMoveView() 는 buildOfflineView 와 같은 모양
-// (제목 18sp·설명 14sp·[다시 시도]=moveAttempts=0; moveLite=false; startMove() · [나중에 하기]=skipMove()).
-// 옮기는 중에는 웹뷰를 INVISIBLE 로, onReceivedError 의 showOffline 은 옮기는 중이면 부르지 않는다.
-```
+**흉내 코드가 프로덕션에 없는 이유**: 흉내 코드는 모두 `if (BuildConfig.MOVE_FAIL_SIM) { … }` 안에 있고, 꺼진 빌드에서 이 값은 상수 `false` 라 Java 컴파일러가 그 안을 만들지 않는다.
+로컬 빌드로 확인한 값(2026-12-01, 아래 9-3): 꺼진 빌드(debug·release 둘 다) dex 의 `KATA_MOVE_FAILSIM_USED` 0개 · 안내 글자 0개 · `FAILSIM` 0개 / 켠 빌드 각각 1개.
 
 ## 6. 설계가 답해야 할 것
 
@@ -461,7 +231,7 @@ private void cancelMoveTimeout() {
 1. Worker `APP_ORIGINS`·`test.mjs` 에 새 출처 추가(옛 출처 유지) → 시험 → Arga 승인 뒤 배포.
 2. `deploy.yml`: 기존 Pages 단계는 그대로 두고, 같은 `dist/` 를 `cf-out/idkr-buddy/` 로 옮겨 `cf-out/robots.txt`(모두 막기)·`cf-out/_headers`(`X-Robots-Tag: noindex`, `sw.js` 캐시 안 함)·`cf-out/_redirects`(`/idkr-buddy/* /idkr-buddy/index.html 200`, `/ /idkr-buddy/ 302`) 와 함께 `npx wrangler pages deploy cf-out --project-name=<이름>` (비밀값이 없으면 이 단계는 건너뜀 — 지금 배포가 깨지지 않게).
 3. 정책 문서 ①② 에 Cloudflare 줄(2장 8번) → 게시는 HQ.
-4. `build-store.yml`: 5-2 의 (a)(b) 를 넣고 `APP_BASE` 를 새 주소로.
+4. `build-store.yml`: 옮김 장치·`APP_BASE` 새 주소·실패 흉내 스위치 — **2단계에서 함(이 브랜치, 5-2)**.
 5. 이 브랜치의 웹 코드(originMove 묶음)를 main 에 넣는 것은 **심사 통과·출시 뒤**(심사 중 main 화면 변경 금지). 웹 코드는 다리가 없는 앱에서는 아무것도 하지 않으므로 1.0.13 AAB 보다 먼저 배포해도 된다.
 
 ### 순서
@@ -472,15 +242,33 @@ private void cancelMoveTimeout() {
 
 ### 9-1. S21 실제 기록으로 (1.0.12 → 1.0.13)
 
-**주의**: Play 에서 받은 앱 위에 `adb install -r` 로 직접 만든 APK 를 덮을 수 없다(Play 앱 서명 키와 업로드 키가 다름). 1.0.13 은 **Play 내부 테스트 트랙(또는 내부 앱 공유)** 으로 받아 업데이트한다.
+**주의 1**: Play 에서 받은 앱 위에 `adb install -r` 로 직접 만든 APK 를 덮을 수 없다(Play 앱 서명 키와 업로드 키가 다름). 1.0.13 은 **Play 내부 테스트 트랙(또는 내부 앱 공유)** 으로 받아 업데이트한다.
+**주의 2**: 시험 중 S21 의 **"앱 데이터 삭제"·앱 지우기를 하지 않는다.** 옛 주소의 기록도 같은 앱 데이터 안에 있어 함께 사라진다(옮김 상태만 다시 보고 싶어도 마찬가지).
+**주의 3**: 한 폰은 옮김을 한 번만 한다(끝나면 상태가 done). 그래서 S21 은 **프로덕션과 같은 빌드(흉내 꺼짐)** 로 실제 사용자 길을 보고, 실패 흉내 빌드는 **다른 폰**(1.0.12 를 Play 로 받은 폰)에서 본다. 흉내 빌드를 S21 에 먼저 올리면 S21 은 실제 사용자 길(그대로 넣기)을 볼 수 없다.
+
+**먼저 갖춰야 할 것**: ① kata-public Worker CORS 에 새 출처 ② Cloudflare 에 새 주소 배포(이 브랜치의 웹 코드 포함 — 합치기는 앱 화면 쪽 코드가 한다) ③ 1.0.13 AAB 를 내부 테스트 트랙에. 이것 없이 켜면 옮김은 끝나지만 앱 화면이 "인터넷에 연결되지 않았습니다" 로 남는다(새 주소가 없으므로, 9-3 에뮬레이터에서 본 모습).
+
+**A. S21 — 흉내 꺼진 빌드(실제 사용자 길)**
 
 1. 준비(1.0.12, Play 설치, 로그인): 직접 만든 단어장 2개·단어 10개 이상·다시 외울 표시 3개 · 게임 몇 판(오늘·어제 불꽃 점수, 확정 단어) · 저장한 표현 3개 · 이야기 1편·만든 대화 1개(Plus 계정) · 퍼즐 한 판 · 글자 크기 바꿈 · 사전 찾기 5개.
 2. 기록: 내 정보(훈장 칸·공부 시간 그래프), 단어장 목록, 저장한 표현 화면을 캡처. `adb shell uiautomator dump` 로 숫자도 남김. 안전망으로 "백업 파일 저장".
-3. 비행기 모드를 켜고 1.0.13 으로 업데이트 → 실행: "옮기는 중" 뒤 "인터넷에 연결되지 않았습니다" 가 떠야 정상(옮김은 끝남). 비행기 모드 끄고 다시 시도.
+3. 비행기 모드를 켜고 1.0.13 으로 업데이트 → 실행: "기록을 옮기는 중입니다" 가 잠깐 뒤 "인터넷에 연결되지 않았습니다" 가 떠야 정상(옮김은 끝남 — 에뮬레이터에서 같은 모습 확인). 비행기 모드 끄고 [다시 시도].
 4. 확인: 로그인 화면 없이 홈 · Plus 표시 그대로 · 2번의 숫자와 같음(단어·단어장·다시 외울·표현·이야기·대화·훈장 오늘 점수·공부 시간·퍼즐 단계·글자 크기).
 5. 앱을 완전히 닫고 다시 실행: "옮기는 중" 이 다시 뜨지 않음, 숫자 그대로(두 배 아님).
 6. 새 주소에서 단어 하나 추가 → 다시 실행 → 그대로.
-7. 서버 쪽: `wrangler tail` 에서 S21 의 요청 출처(origin)가 새 주소이고 CORS 오류가 없는지.
+7. 뒤로가기: 첫 화면에서 뒤로가기 → 앱이 뒤로 감(옮김 페이지가 나오지 않음).
+8. 앱 정보 화면 버전이 `1.0.N`(뒤에 `-failsim` 없음).
+9. 서버 쪽: `wrangler tail` 에서 S21 의 요청 출처(origin)가 새 주소이고 CORS 오류가 없는지.
+
+**B. 다른 폰 — 실패 흉내 빌드(내부 시험용, `kata-kata-store-aab-FAILSIM-internal-only`)**
+
+1. 1.0.12 에서 단어 몇 개·게임 한 판을 남긴다.
+2. 흉내 빌드로 업데이트 → 실행: "기록을 옮기지 못했습니다" + [다시 시도] [나중에 하기] + 아래 "내부 시험용 빌드 · 기록 옮기기 실패 흉내 켜짐". 앱 정보 버전은 `1.0.N-failsim`.
+3. [나중에 하기] → 앱이 열림(새 주소, 기록 아직 없음 — 정상). 단어 하나를 새로 넣는다.
+4. 앱을 완전히 닫고 다시 실행 → 잠깐 "옮기는 중" → 앱. **합치기 길**: 1번의 단어·게임 기록이 3번에서 넣은 단어와 함께 보이고, 겹치거나 두 배가 되지 않음.
+5. 다시 실행해도 그대로.
+   ([다시 시도] 길은 같은 폰에서 다시 볼 수 없다 — 에뮬레이터에서 확인함, 9-3.)
+6. 이 흉내 빌드는 **프로덕션으로 승격하지 않는다.** 내부 테스트가 끝나면 흉내 꺼진 빌드를 더 높은 번호로 올린다.
 
 ### 9-2. 자동 시험 (이 브랜치에 있음)
 
@@ -488,8 +276,26 @@ private void cancelMoveTimeout() {
 |---|---|
 | `src/test/originMove.test.ts` (단위, IndexedDB 흉내) | 값 바꾸기(Date·바이트·keyPath 없는 열쇠) · 지문·조각 · 캐시 빼기·옛 출처 그대로·없는 DB 안 만듦 · lite · 그대로 넣기 두 번 = 한 번 · 끊긴 뒤 다시 · 이미 쓴 출처는 합치기 · 빈 묶음 · 다리 조각 바뀜 → 지문 불일치 · 합치기 두 번 = 한 번(단어·다시 외울·표현·설정 안 덮음·세션 채움·날짜별 점수 큰 쪽) |
 | `e2e/web/origin-move.spec.ts` (실제 Chromium) | 네이티브 가로채기·다리를 흉내 내고 **바깥 요청을 모두 막은 채** 옛 출처 내보내기 → 새 출처 넣기 → 다시 넣기(done) · 옛 출처 DB 목록 그대로 · 소리 캐시 안 옮김 · Date 그대로 · 이미 쓴 출처는 덮지 않고 merge |
+| `src/test/storeMoveContract.test.ts` (단위, 2단계) | 워크플로 안 Java 와 웹 코드의 약속을 글자로 대조: 새 주소·옛 주소(관리자판 그대로) · 가로채는 경로·APK 안 파일 이름·빌드 스크립트 출력 · 질의(m·lite) · 다리 이름·메서드 7개(@JavascriptInterface) · 조각 크기·지문 끝 · plan 모양 · 흉내 스위치가 손으로 돌린 빌드에서만·켠 빌드 이름·산출물 · 흉내 코드가 모두 상수 조건 안 · 빌드 끝 검사 · Java 큰따옴표 이스케이프 없음 · 상단바 색은 setContentView 뒤 |
+| `build-store.yml` "산출물 검사" 단계 (CI) | 빌드한 AAB/APK 의 dex 에서 흉내 표시 글자를 세어 꺼진 빌드 0·켠 빌드 1 이상, 옮김 페이지가 담겼는지 |
 
-네이티브(가로채기·상태 저장·실패 화면)는 자동 시험이 없다 → 9-1 과, 필요하면 내부 빌드에만 "실패 흉내" 스위치를 두어 [나중에 하기] → 합치기 길을 한 번 본다(Arga 결정 6).
+네이티브 동작 자체(가로채기·상태 저장·실패 화면·재시도)는 CI 에서 돌릴 수 없어(에뮬레이터 필요) 9-3 의 에뮬레이터 확인과 9-1 의 폰 확인으로 덮는다.
+
+### 9-3. 로컬 빌드·에뮬레이터에서 확인한 것 (2026-12-01~02, Claude Code)
+
+워크플로의 "Create store Android project" 단계를 저장소 밖 임시 폴더에서 그대로 돌려(Gradle 8.14.3·JDK 21·SDK 36) 만들었다. 에뮬레이터 확인용 빌드에만 웹뷰 검사를 켰다(저장소 코드는 그대로). S21 에는 설치하지 않았다.
+
+| 확인 | 결과 |
+|---|---|
+| 흉내 꺼짐 debug·release(서명 없음) 빌드 | 성공. dex 에 `KATA_MOVE_FAILSIM_USED` 0 · 흉내 안내 글자 0 · `FAILSIM` 0 · `kata_move/index.html` 있음 · versionName `1.0.113` |
+| 흉내 켜짐 debug 빌드 | 성공. 같은 글자 각 1 · versionName `1.0.113-failsim` |
+| 옛 앱(main 의 1.0.12 코드) 설치 → 실제 GitHub Pages 에서 기록 넣기 → 새 앱 덮어 설치 → 실행 (에뮬레이터 Android 웹뷰 133) | 새 출처에 단어(bandara·kopi)·로그인 세션·기기 번호·저장한 표현·훈장 날짜별 점수 2칸이 그대로, 끝남 표시 `raw`. 옛 출처는 그대로(끝남 표시 없음, 소리 캐시 DB 남음). 소리 캐시는 새 출처에 안 옮겨짐. 상태 `done`, 묶음 파일 지워짐 |
+| 다시 실행 | 옮김을 다시 하지 않음 |
+| 흉내 빌드 | 실패 화면 + 두 단추 + 내부 시험용 표시. [나중에 하기] → 상태 `skipped`, 앱 열림 → 다시 실행 → 조용히 옮겨 `done`. 상태를 지우고 다시 → [다시 시도] → `done` |
+| 비행기 모드(인터넷 없음) | 옮김 `done` 까지 끝나고 "인터넷에 연결되지 않았습니다" |
+
+로컬 빌드는 이 도구의 격리 환경에서 Gradle 이 내부 연결을 못 열어 격리 밖에서 돌렸고, JDK 의 Windows 소켓 임시 폴더를 공백 없는 경로로 지정해야 했다(이 PC 환경 문제, CI 와 무관).
+새 주소(`kata.naruve.app`)가 아직 없어 "옮긴 뒤 앱 화면"과 합치기 길(앱 화면 쪽 코드)은 에뮬레이터에서 볼 수 없었다 → 9-1 B.
 
 ## 10. 다시 받아야 하는 것
 
@@ -501,7 +307,10 @@ private void cancelMoveTimeout() {
 | 정책 문서 | 국외 이전 표에 Cloudflare(화면 파일 제공) | 개인정보처리방침만 고침(이용약관·삭제 안내는 그대로), 시행일 갱신 |
 | 스토어 등록정보 | 주소 표시 없음 | 그대로 |
 
-## 11. Arga 가 정할 것
+## 11. Arga 가 정할 것 — **승인됨(2026-12-01, "권고대로")**
+
+HQ `decisions/2026-12-01-kata-1013-origin-move.md`. 아래 1~9 모두 추천안으로 정해졌다: 1 = A `kata.naruve.app/idkr-buddy/` · 2 = Cloudflare 프로젝트·토큰·비밀값은 1.0.12 심사 뒤 Arga 가 직접 ·
+3·4 = 모두 옮김(실패하면 AI 글만 빼고 다시) · 5 = 안내 문구와 두 단추 둠 · 6 = 실패 흉내 스위치는 내부 시험용 빌드에만 · 7·8 = 옛 캐시 정리·옛 주소 허용 빼기는 하지 않음 · 9 = 1.0.13 에는 옮기기만(자동 재생 소리 버그는 1.0.14).
 
 1. 새 주소 — A `kata.naruve.app/idkr-buddy/`(추천) / B / C.
 2. Cloudflare Pages 프로젝트 이름·토큰 만들기·비밀값 등록(8장 Arga 2·3).
