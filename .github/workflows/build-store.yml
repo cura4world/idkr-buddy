@@ -7,8 +7,19 @@ name: Build Store AAB (공개판)
 # 아직 없으면                                         → 디버그 빌드로 "컴파일이 되는지"만 확인합니다.
 # 실패하면 오류 줄을 Actions 주석으로 남깁니다(로그인 없이 API 로 읽을 수 있게).
 
+#
+# 1.0.13 (2026-12-01, docs/release/10-cloudflare-move.md): 화면 주소를 kata.naruve.app 으로 옮기고, 처음 켤 때
+# 옛 주소(cura4world.github.io)의 기기 저장분을 새 주소로 옮깁니다. 옮김 페이지(kata_move/index.html)는 APK 안에 담깁니다.
+# "실패 흉내" 스위치(failsim)는 손으로 돌릴 때만 켤 수 있는 내부 시험용입니다 — 켠 빌드는 이름이 1.0.N-failsim 이고
+# 산출물 이름도 달라, 프로덕션에 올리지 않습니다. 꺼진 빌드에 흉내 코드가 없는지 빌드 끝에 검사합니다.
+
 on:
   workflow_dispatch:
+    inputs:
+      failsim:
+        description: '내부 시험용: 기록 옮기기 실패 흉내를 켠 빌드 (프로덕션에 올리지 말 것)'
+        type: boolean
+        default: false
   push:
     branches: [release/public]
     paths:
@@ -68,6 +79,28 @@ jobs:
             echo "서명 키가 아직 없습니다 → 디버그 빌드로 컴파일만 확인합니다"
             echo "SIGNED=0" >> "$GITHUB_ENV"
           fi
+
+      # 실패 흉내 스위치 — 손으로 돌리며 failsim 을 고른 때만 1. push 로 도는 빌드는 언제나 0.
+      - name: 실패 흉내 스위치 (내부 시험용 빌드만)
+        env:
+          FAILSIM_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.failsim && '1' || '0' }}
+        run: |
+          echo "KATA_MOVE_FAILSIM=$FAILSIM_INPUT" >> "$GITHUB_ENV"
+          if [ "$FAILSIM_INPUT" = "1" ]; then
+            echo "::warning title=FAILSIM::실패 흉내 스위치가 켜진 내부 시험용 빌드입니다. 프로덕션에 올리지 마세요."
+          fi
+
+      # 주소 옮김 페이지를 APK 안(assets/kata_move/index.html)에 담습니다. 앱 코드는 들어가지 않는 작은 페이지입니다.
+      - name: Setup Node 20 (주소 옮김 페이지)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 주소 옮김 페이지 묶기
+        run: |
+          npm ci
+          node scripts/build-origin-move.mjs app/src/main/assets
+          test -s app/src/main/assets/kata_move/index.html
 
       - name: App icons (관리자판과 같은 아이콘)
         run: |
@@ -140,6 +173,8 @@ jobs:
           def webClientId = System.getenv('STORE_WEB_CLIENT_ID') ?: ''
           def ksPass = System.getenv('STORE_KEYSTORE_PASSWORD')
           def signed = System.getenv('SIGNED') == '1' && ksPass
+          // 실패 흉내 스위치: 내부 시험용 빌드만 true. false 면 흉내 코드가 컴파일 단계에서 빠집니다(상수 조건)
+          def failSim = System.getenv('KATA_MOVE_FAILSIM') == '1'
 
           android {
               namespace 'app.naruve.katakata'
@@ -149,8 +184,9 @@ jobs:
                   minSdk 24
                   targetSdk 36
                   versionCode appVersionCode
-                  versionName '1.0.' + appVersionCode
+                  versionName '1.0.' + appVersionCode + (failSim ? '-failsim' : '')
                   buildConfigField 'String', 'WEB_CLIENT_ID', '"' + webClientId + '"'
+                  buildConfigField 'boolean', 'MOVE_FAIL_SIM', failSim ? 'true' : 'false'
               }
               buildFeatures {
                   buildConfig true
@@ -241,11 +277,14 @@ jobs:
           import android.Manifest;
           import android.content.ContentValues;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.graphics.Color;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.speech.tts.TextToSpeech;
           import android.speech.tts.UtteranceProgressListener;
           import java.util.Locale;
@@ -312,8 +351,11 @@ jobs:
           import org.json.JSONObject;
 
           import java.io.File;
+          import java.io.FileInputStream;
           import java.io.FileOutputStream;
+          import java.io.InputStream;
           import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
           import java.util.ArrayList;
           import java.util.HashMap;
           import java.util.List;
@@ -322,7 +364,15 @@ jobs:
 
           public class MainActivity extends AppCompatActivity {
 
-              private static final String APP_BASE = "https://cura4world.github.io/idkr-buddy/";
+              // 1.0.13: 화면 주소를 Cloudflare(kata.naruve.app)로 옮김. 관리자판·회원판(build-apk.yml)은 옛 주소 그대로.
+              private static final String APP_BASE = "https://kata.naruve.app/idkr-buddy/";
+              // 주소 옮김(docs/release/10-cloudflare-move.md): 두 출처의 이 경로를 APK 안 페이지(assets/kata_move/index.html)로 가로챕니다.
+              // 서비스 워커 범위(/idkr-buddy/) 밖이라 저장해 둔 화면이 대신 나오지 않고, 같은 출처라 저장소는 같습니다.
+              private static final String OLD_ORIGIN = "https://cura4world.github.io";
+              private static final String NEW_ORIGIN = "https://kata.naruve.app";
+              private static final String MOVE_PATH = "/__kata_move/index.html";
+              private static final long MOVE_STEP_TIMEOUT_MS = 90000L;
+              private static final int MOVE_CHUNK_CHARS = 256 * 1024;
               private static final int FILE_CHOOSER_REQUEST = 1001;
               private static final int MIC_REQUEST = 1002;
 
@@ -848,6 +898,431 @@ jobs:
                   }
               }
 
+              // ── 주소 옮김 (1.0.13) ──────────────────────────────────
+              // 처음 켤 때: ① 옛 출처에서 내보내기 → 묶음을 앱 전용 폴더에 저장 → ② 새 출처에서 그대로 넣기 → ③ 앱 화면.
+              // 상태(SharedPreferences kata_origin_move.state): "" 처음 · exported 묶음 저장됨 · done 끝 ·
+              //   skipped 실패 뒤 [나중에 하기] (다음 실행에 조용히 다시) · merge 앱이 켜진 뒤 합치기 기다림(main.tsx).
+              // 옛 출처 저장분은 읽기만 합니다. 웹 쪽 약속은 src/lib/originMove.ts 의 KataMoveBridge.
+              private volatile boolean moving = false;
+              private boolean moveQuiet = false;
+              private volatile String moveStage = "";
+              private volatile String currentUrl = "";
+              private int moveAttempts = 0;
+              private boolean moveLite = false;
+              private boolean clearHistoryWhenLoaded = false;
+              private View moveView;
+              private TextView moveTitle;
+              private TextView moveSub;
+              private LinearLayout moveButtons;
+              private final Handler moveHandler = new Handler(Looper.getMainLooper());
+              private final ArrayList<String> movePut = new ArrayList<>();
+              private List<String> moveChunks = null;
+              private final Runnable moveTimeoutTask = new Runnable() {
+                  @Override
+                  public void run() {
+                      onMoveFail(moveStage, "TIMEOUT");
+                  }
+              };
+
+              private SharedPreferences movePrefs() {
+                  return getSharedPreferences("kata_origin_move", MODE_PRIVATE);
+              }
+
+              private String moveState() {
+                  return movePrefs().getString("state", "");
+              }
+
+              private void setMoveState(String s) {
+                  movePrefs().edit().putString("state", s).apply();
+              }
+
+              private File moveFile() {
+                  return new File(new File(getFilesDir(), "origin-move"), "dump.json");
+              }
+
+              private boolean onMovePage(String origin) {
+                  String u = currentUrl;
+                  return u != null && u.startsWith(origin + MOVE_PATH);
+              }
+
+              private boolean onAppPage() {
+                  String u = currentUrl;
+                  return u != null && u.startsWith(APP_BASE);
+              }
+
+              // 웹에 주는 다리. 지금 페이지가 옮김 페이지(내보내기·넣기) 또는 새 주소의 앱(합치기)일 때만 응답합니다.
+              private class MoveBridge {
+                  @JavascriptInterface
+                  public void put(int i, int n, String text) {
+                      if (!moving || !onMovePage(OLD_ORIGIN) || n < 1 || i < 0 || i >= n || text == null) return;
+                      synchronized (movePut) {
+                          while (movePut.size() < n) movePut.add(null);
+                          movePut.set(i, text);
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public int chunkCount() {
+                      if (!onMovePage(NEW_ORIGIN) && !onAppPage()) return 0;
+                      List<String> c = loadChunks();
+                      return c == null ? 0 : c.size();
+                  }
+
+                  @JavascriptInterface
+                  public String chunk(int i) {
+                      if (!onMovePage(NEW_ORIGIN) && !onAppPage()) return "";
+                      List<String> c = loadChunks();
+                      return (c == null || i < 0 || i >= c.size()) ? "" : c.get(i);
+                  }
+
+                  @JavascriptInterface
+                  public String hash() {
+                      if (!onMovePage(NEW_ORIGIN) && !onAppPage()) return "";
+                      return movePrefs().getString("hash", "");
+                  }
+
+                  // 앱(main.tsx)이 묻습니다: 합쳐 넣을 묶음이 있으면 그 지문
+                  @JavascriptInterface
+                  public String pending() {
+                      if (!onAppPage() || !"merge".equals(moveState()) || !moveFile().exists()) return "";
+                      return movePrefs().getString("hash", "");
+                  }
+
+                  @JavascriptInterface
+                  public void finish(final String stage, final String hash, final String resultJson) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              onMoveFinish(stage == null ? "" : stage, hash == null ? "" : hash, resultJson == null ? "" : resultJson);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void fail(final String stage, final String code) {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              onMoveFail(stage == null ? "" : stage, code == null ? "" : code);
+                          }
+                      });
+                  }
+              }
+
+              // 저장해 둔 묶음을 조각으로 (넣기 페이지·앱 합치기가 당겨 감)
+              private synchronized List<String> loadChunks() {
+                  if (moveChunks != null) return moveChunks;
+                  try {
+                      File f = moveFile();
+                      if (!f.exists()) return null;
+                      byte[] buf = new byte[(int) f.length()];
+                      InputStream in = new FileInputStream(f);
+                      try {
+                          int off = 0;
+                          while (off < buf.length) {
+                              int r = in.read(buf, off, buf.length - off);
+                              if (r < 0) break;
+                              off += r;
+                          }
+                      } finally {
+                          in.close();
+                      }
+                      String text = new String(buf, StandardCharsets.UTF_8);
+                      List<String> parts = new ArrayList<>();
+                      for (int i = 0; i < text.length(); i += MOVE_CHUNK_CHARS) {
+                          parts.add(text.substring(i, Math.min(text.length(), i + MOVE_CHUNK_CHARS)));
+                      }
+                      if (parts.isEmpty()) parts.add("");
+                      moveChunks = parts;
+                      return parts;
+                  } catch (Throwable t) {
+                      return null;
+                  }
+              }
+
+              // 옮기는 중에만, 두 출처의 MOVE_PATH 를 APK 안 페이지로 돌려줍니다(인터넷 안 씀)
+              private WebResourceResponse interceptMovePage(WebResourceRequest request) {
+                  if (!moving || request == null) return null;
+                  try {
+                      Uri u = request.getUrl();
+                      if (u == null || !"https".equals(u.getScheme()) || !MOVE_PATH.equals(u.getPath())) return null;
+                      String origin = "https://" + u.getHost();
+                      if (!OLD_ORIGIN.equals(origin) && !NEW_ORIGIN.equals(origin)) return null;
+                      return new WebResourceResponse("text/html", "utf-8", getAssets().open("kata_move/index.html"));
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+
+              private void startMove(boolean quiet) {
+                  moving = true;
+                  moveQuiet = quiet;
+                  moveAttempts = 0;
+                  moveLite = false;
+                  showMoveWaiting();
+                  if ("exported".equals(moveState()) && moveFile().exists()) {
+                      moveImportStep();
+                  } else {
+                      moveExportStep();
+                  }
+              }
+
+              private void moveExportStep() {
+                  moveStage = "export";
+                  synchronized (movePut) {
+                      movePut.clear();
+                  }
+                  // 실패 흉내(내부 시험용 빌드만): 실패 화면이 한 번 뜰 때까지 내보내기를 실패로 칩니다.
+                  // 프로덕션 빌드는 MOVE_FAIL_SIM 이 상수 false 라 이 안의 코드가 컴파일되지 않습니다(빌드 끝 검사).
+                  if (BuildConfig.MOVE_FAIL_SIM) {
+                      if (!movePrefs().getBoolean("KATA_MOVE_FAILSIM_USED", false)) {
+                          onMoveFail("export", "FAILSIM");
+                          return;
+                      }
+                  }
+                  armMoveTimeout();
+                  webView.loadUrl(OLD_ORIGIN + MOVE_PATH + "?m=export" + (moveLite ? "&lite=1" : ""));
+              }
+
+              private void moveImportStep() {
+                  moveStage = "import";
+                  synchronized (this) {
+                      moveChunks = null;
+                  }
+                  armMoveTimeout();
+                  webView.loadUrl(NEW_ORIGIN + MOVE_PATH + "?m=import");
+              }
+
+              private void onMoveFinish(String stage, String hash, String resultJson) {
+                  if ("merge".equals(stage)) {
+                      // 앱이 합치기를 끝냄
+                      if ("merge".equals(moveState())) finishMoveDone();
+                      return;
+                  }
+                  if (!moving || !stage.equals(moveStage)) return;
+                  cancelMoveTimeout();
+                  if ("export".equals(stage)) {
+                      if (!writeDump(hash)) {
+                          onMoveFail("export", "WRITE_FAILED");
+                          return;
+                      }
+                      movePrefs().edit().putString("state", "exported").putString("hash", hash).apply();
+                      moveImportStep();
+                      return;
+                  }
+                  if ("import".equals(stage)) {
+                      String plan = "";
+                      try {
+                          plan = new JSONObject(resultJson).optString("plan", "");
+                      } catch (Exception e) {
+                          plan = "";
+                      }
+                      if ("merge".equals(plan)) {
+                          setMoveState("merge"); // 새 주소를 이미 씀 — 앱이 켜진 뒤 합칩니다
+                      } else if ("raw".equals(plan) || "done".equals(plan)) {
+                          finishMoveDone();
+                      } else {
+                          onMoveFail("import", "BAD_PLAN");
+                          return;
+                      }
+                      openAppAfterMove();
+                  }
+              }
+
+              // 실패: 한 번은 그대로, 두 번째는 다시 만들 수 있는 글을 빼고(lite) 다시. 그래도 안 되면 안내 화면.
+              private void onMoveFail(String stage, String code) {
+                  if ("merge".equals(stage)) return; // 합치기 실패는 state=merge 그대로 — 다음 실행에 앱이 다시 합침
+                  if (!moving) return;
+                  cancelMoveTimeout();
+                  moveAttempts++;
+                  if (moveAttempts == 1) {
+                      moveExportStep();
+                      return;
+                  }
+                  if (moveAttempts == 2) {
+                      moveLite = true;
+                      moveExportStep();
+                      return;
+                  }
+                  if (moveQuiet) {
+                      // 이미 [나중에 하기]를 고른 사람 — 다시 막지 않고 앱을 엽니다(다음 실행에 또 시도)
+                      setMoveState("skipped");
+                      openAppAfterMove();
+                      return;
+                  }
+                  showMoveFailed();
+              }
+
+              // 넘겨받은 조각을 붙여 저장. 글 길이를 지문 끝(-길이36진수)과 대조하고, 넣기 페이지가 전체 지문을 다시 확인합니다.
+              private boolean writeDump(String hash) {
+                  try {
+                      StringBuilder sb = new StringBuilder();
+                      synchronized (movePut) {
+                          if (movePut.isEmpty()) return false;
+                          for (String s : movePut) {
+                              if (s == null) return false;
+                              sb.append(s);
+                          }
+                      }
+                      if (hash == null || !hash.endsWith("-" + Long.toString(sb.length(), 36))) return false;
+                      File dir = moveFile().getParentFile();
+                      if (dir != null && !dir.exists()) dir.mkdirs();
+                      File part = new File(dir, "dump.json.part");
+                      FileOutputStream out = new FileOutputStream(part);
+                      try {
+                          out.write(sb.toString().getBytes(StandardCharsets.UTF_8));
+                          out.flush();
+                      } finally {
+                          out.close();
+                      }
+                      File target = moveFile();
+                      if (target.exists()) target.delete();
+                      synchronized (this) {
+                          moveChunks = null;
+                      }
+                      return part.renameTo(target);
+                  } catch (Throwable t) {
+                      return false;
+                  }
+              }
+
+              // 끝: 묶음 파일(로그인 세션이 들어 있음)을 지웁니다
+              private void finishMoveDone() {
+                  setMoveState("done");
+                  synchronized (this) {
+                      moveChunks = null;
+                  }
+                  try {
+                      moveFile().delete();
+                  } catch (Throwable ignored) {
+                  }
+              }
+
+              private void openAppAfterMove() {
+                  moving = false;
+                  moveStage = "";
+                  cancelMoveTimeout();
+                  hideMoveView();
+                  clearHistoryWhenLoaded = true; // 옮김 페이지로 뒤로 가지 않게
+                  loadFailed = false;
+                  if (webView != null) webView.loadUrl(APP_BASE);
+              }
+
+              private void skipMove() {
+                  setMoveState("skipped");
+                  openAppAfterMove();
+              }
+
+              private void armMoveTimeout() {
+                  moveHandler.removeCallbacks(moveTimeoutTask);
+                  moveHandler.postDelayed(moveTimeoutTask, MOVE_STEP_TIMEOUT_MS);
+              }
+
+              private void cancelMoveTimeout() {
+                  moveHandler.removeCallbacks(moveTimeoutTask);
+              }
+
+              // 기다림·실패 화면: 불러오기 실패 안내(buildOfflineView)와 같은 모양
+              private View buildMoveView() {
+                  LinearLayout box = new LinearLayout(this);
+                  box.setOrientation(LinearLayout.VERTICAL);
+                  box.setGravity(Gravity.CENTER);
+                  box.setBackgroundColor(Color.parseColor("#F0F2F4"));
+                  int pad = offDp(32);
+                  box.setPadding(pad, pad, pad, pad);
+                  box.setClickable(true);
+
+                  moveTitle = new TextView(this);
+                  moveTitle.setTextSize(18);
+                  moveTitle.setTextColor(Color.parseColor("#1D1F1E"));
+                  moveTitle.setGravity(Gravity.CENTER);
+                  box.addView(moveTitle);
+
+                  moveSub = new TextView(this);
+                  moveSub.setTextSize(14);
+                  moveSub.setTextColor(Color.parseColor("#646C72"));
+                  moveSub.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  subLp.topMargin = offDp(8);
+                  box.addView(moveSub, subLp);
+
+                  moveButtons = new LinearLayout(this);
+                  moveButtons.setOrientation(LinearLayout.HORIZONTAL);
+                  moveButtons.setGravity(Gravity.CENTER);
+                  Button retry = new Button(this);
+                  retry.setText("다시 시도");
+                  retry.setAllCaps(false);
+                  retry.setTextSize(15);
+                  retry.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          startMove(false);
+                      }
+                  });
+                  moveButtons.addView(retry);
+                  Button later = new Button(this);
+                  later.setText("나중에 하기");
+                  later.setAllCaps(false);
+                  later.setTextSize(15);
+                  later.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          skipMove();
+                      }
+                  });
+                  LinearLayout.LayoutParams laterLp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  laterLp.leftMargin = offDp(12);
+                  moveButtons.addView(later, laterLp);
+                  LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                  btnLp.topMargin = offDp(24);
+                  box.addView(moveButtons, btnLp);
+
+                  if (BuildConfig.MOVE_FAIL_SIM) {
+                      TextView sim = new TextView(this);
+                      sim.setText("내부 시험용 빌드 · 기록 옮기기 실패 흉내 켜짐");
+                      sim.setTextSize(12);
+                      sim.setTextColor(Color.parseColor("#A35A36"));
+                      sim.setGravity(Gravity.CENTER);
+                      LinearLayout.LayoutParams simLp = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                      simLp.topMargin = offDp(24);
+                      box.addView(sim, simLp);
+                  }
+
+                  box.setVisibility(View.GONE);
+                  return box;
+              }
+
+              private void showMoveWaiting() {
+                  if (moveView == null) return;
+                  moveTitle.setText("기록을 옮기는 중입니다");
+                  moveSub.setText("앱 주소가 바뀌어, 이 폰에 있는 단어장과 학습 기록을 새 주소로 옮기고 있습니다. 잠시만 기다려 주세요.");
+                  moveButtons.setVisibility(View.GONE);
+                  moveView.setVisibility(View.VISIBLE);
+                  if (webView != null) webView.setVisibility(View.INVISIBLE);
+              }
+
+              private void showMoveFailed() {
+                  if (BuildConfig.MOVE_FAIL_SIM) {
+                      // 흉내는 실패 화면이 한 번 뜨면 끝 — [다시 시도]는 실제로 옮기고, [나중에 하기]는 다음 실행에 합치기 길
+                      movePrefs().edit().putBoolean("KATA_MOVE_FAILSIM_USED", true).apply();
+                  }
+                  if (moveView == null) return;
+                  moveTitle.setText("기록을 옮기지 못했습니다");
+                  moveSub.setText("기록은 이 폰에 그대로 남아 있습니다. 다시 시도하거나, 먼저 앱을 쓰고 다음에 켤 때 다시 옮길 수 있습니다.");
+                  moveButtons.setVisibility(View.VISIBLE);
+                  moveView.setVisibility(View.VISIBLE);
+                  if (webView != null) webView.setVisibility(View.INVISIBLE);
+              }
+
+              private void hideMoveView() {
+                  if (moveView != null) moveView.setVisibility(View.GONE);
+                  if (webView != null) webView.setVisibility(View.VISIBLE);
+              }
+
               // 앱 화면은 웹뷰 안에서, 정책 페이지(.html)와 바깥 링크는 브라우저로 엽니다.
               private boolean isInAppUrl(String url) {
                   if (url == null || !url.startsWith(APP_BASE)) return false;
@@ -914,6 +1389,7 @@ jobs:
                   webView.addJavascriptInterface(new AuthBridge(), "KataAuth");
                   webView.addJavascriptInterface(new BillingBridge(), "KataBilling");
                   webView.addJavascriptInterface(new FileBridge(), "AndroidFile");
+                  webView.addJavascriptInterface(new MoveBridge(), "KataMove");
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
@@ -926,19 +1402,43 @@ jobs:
 
                       // 화면(메인 프레임)을 불러오지 못하면 영어 기본 오류 페이지·주소 대신 자체 안내를 보여 줍니다.
                       // 그림·글꼴 같은 딸린 파일의 실패는 건드리지 않습니다.
+                      // 주소 옮김: 옮김 페이지 요청을 APK 안 파일로 (옮기는 중에만)
+                      @Override
+                      public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                          return interceptMovePage(request);
+                      }
+
+                      // 다리(KataMove)가 지금 페이지를 알도록
+                      @Override
+                      public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                          currentUrl = url == null ? "" : url;
+                      }
+
                       @Override
                       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                          if (request != null && request.isForMainFrame()) showOffline();
+                          if (request != null && request.isForMainFrame()) {
+                              // 옮기는 중에 옮김 페이지를 못 열면 옮김 실패로 다룹니다(인터넷 안내 화면 대신)
+                              if (moving) {
+                                  onMoveFail(moveStage, "LOAD");
+                                  return;
+                              }
+                              showOffline();
+                          }
                       }
 
                       @Override
                       public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                          if (moving) return;
                           if (request != null && request.isForMainFrame() && errorResponse != null
                                   && errorResponse.getStatusCode() >= 500) showOffline();
                       }
 
                       @Override
                       public void onPageFinished(WebView view, String url) {
+                          if (clearHistoryWhenLoaded && url != null && url.startsWith(APP_BASE)) {
+                              clearHistoryWhenLoaded = false;
+                              view.clearHistory();
+                          }
                           if (!loadFailed) hideOffline();
                       }
 
@@ -1020,6 +1520,11 @@ jobs:
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
                       public void handleOnBackPressed() {
+                          if (moving) {
+                              // 옮기는 중에는 이전 페이지로 가지 않습니다
+                              moveTaskToBack(true);
+                              return;
+                          }
                           if (webView != null && webView.canGoBack()) {
                               webView.goBack();
                           } else {
@@ -1035,6 +1540,9 @@ jobs:
                   offlineView = buildOfflineView();
                   root.addView(offlineView, new FrameLayout.LayoutParams(
                       FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  moveView = buildMoveView();
+                  root.addView(moveView, new FrameLayout.LayoutParams(
+                      FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                   setContentView(root);
                   // 상단바·하단바 글자색은 화면을 붙인 "뒤에" 정합니다. 붙이기 전에 부르면 DecorView 가 없어
                   // Android 16(갤럭시 폴드6)에서 NullPointerException 으로 앱이 바로 꺼졌습니다(2026-11-11, 미리보기 APK).
@@ -1042,8 +1550,13 @@ jobs:
                   bars.setAppearanceLightStatusBars(true);
                   bars.setAppearanceLightNavigationBars(true);
 
-                  // 되살릴 상태가 없으면(웹 화면이 죽어 다시 만든 경우 등) 첫 화면을 엽니다 — 그러지 않으면 빈 화면으로 남습니다.
-                  if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+                  // 주소 옮김(1.0.13): 옛 주소 기록을 옮기기 전에는 앱 화면을 열지 않습니다. done·merge 면 바로 앱.
+                  // skipped([나중에 하기]를 고른 뒤)는 조용히 다시 시도하고, 실패해도 막지 않고 앱을 엽니다.
+                  String ms = moveState();
+                  if (!"done".equals(ms) && !"merge".equals(ms)) {
+                      startMove("skipped".equals(ms));
+                  } else if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+                      // 되살릴 상태가 없으면(웹 화면이 죽어 다시 만든 경우 등) 첫 화면을 엽니다 — 그러지 않으면 빈 화면으로 남습니다.
                       webView.loadUrl(APP_BASE);
                   }
               }
@@ -1138,6 +1651,7 @@ jobs:
 
               @Override
               protected void onDestroy() {
+                  cancelMoveTimeout();
                   if (billing != null) billing.endConnection();
                   try {
                       if (nativeTts != null) {
@@ -1167,6 +1681,23 @@ jobs:
           echo "실행: gradle $TASK"
           gradle "$TASK" --no-daemon --stacktrace 2>&1 | tee build.log
 
+      # 실패 흉내가 꺼진 빌드에 흉내 코드가 없는지, 옮김 페이지가 담겼는지 산출물에서 확인합니다.
+      # 흉내 코드에만 있는 표시 글자(KATA_MOVE_FAILSIM_USED)를 dex 에서 셉니다 — 꺼진 빌드는 0, 켠 빌드는 1 이상이어야 합니다.
+      - name: 산출물 검사 (실패 흉내 스위치·옮김 페이지)
+        run: |
+          set -e
+          F=$(ls app/build/outputs/bundle/release/*.aab app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          test -n "$F" || { echo "산출물이 없습니다"; exit 1; }
+          echo "검사: $F (KATA_MOVE_FAILSIM=$KATA_MOVE_FAILSIM)"
+          N=$(unzip -p "$F" '*.dex' | grep -a -o KATA_MOVE_FAILSIM_USED | wc -l)
+          echo "흉내 표시 글자: $N"
+          if [ "$KATA_MOVE_FAILSIM" = "1" ]; then
+            [ "$N" -ge 1 ] || { echo "::error::흉내를 켰는데 흉내 코드가 없습니다"; exit 1; }
+          else
+            [ "$N" -eq 0 ] || { echo "::error::흉내가 꺼진 빌드에 흉내 코드가 들어 있습니다"; exit 1; }
+          fi
+          unzip -l "$F" | grep -q 'kata_move/index.html' || { echo "::error::옮김 페이지가 산출물에 없습니다"; exit 1; }
+
       - name: 실패하면 오류를 주석으로 남기기
         if: failure()
         run: |
@@ -1176,12 +1707,22 @@ jobs:
           fi
 
       - name: Upload AAB
-        if: env.SIGNED == '1'
+        if: env.SIGNED == '1' && env.KATA_MOVE_FAILSIM != '1'
         uses: actions/upload-artifact@v4
         with:
           name: kata-kata-store-aab
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+
+      # 실패 흉내를 켠 빌드는 이름부터 다르게 — 내부 테스트 트랙에만, 프로덕션으로 올리지 않습니다
+      - name: Upload AAB (내부 시험용 · 실패 흉내)
+        if: env.SIGNED == '1' && env.KATA_MOVE_FAILSIM == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kata-kata-store-aab-FAILSIM-internal-only
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload debug APK (컴파일 확인용)
         if: env.SIGNED != '1'
