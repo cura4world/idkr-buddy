@@ -36,6 +36,7 @@ export const WIPE_LS_KEYS: string[] = [
   // 백업 표시 — 지운 뒤에는 "마지막 백업" 날짜가 맞지 않습니다
   "kata-backup-file-last",
   // (남김) "dict-corrections"·"dict-corrections-day" — 모두에게 같은 사전 정정 목록 사본이라 개인 기록이 아닙니다(2026-11-23)
+  // (남김) "kata-origin-move" — 화면 주소를 옮긴 끝남 표시(기기 표식, originMove.ts). 지우면 옮김을 다시 하려 들 수 있습니다
 ];
 
 /** 이 글자로 시작하는 localStorage 키를 모두 지웁니다 */
