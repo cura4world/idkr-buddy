@@ -12,8 +12,13 @@
   두 번 돌아도 같음, 옛 저장분 안 지움, 세션·결제 대기·훈장 날짜별 점수·기기 번호까지 옮김, 새 주소를 이미 썼으면 기존 되돌리기로 합치기. 추천 새 주소 `kata.naruve.app/idkr-buddy/`.
 - 웹 코드: `lib/originMove.ts`·`lib/originMoveMerge.ts`·`originMove/page.ts`·`scripts/build-origin-move.mjs`·`main.tsx`(다리 있을 때만). 다리가 없는 앱에서는 아무것도 안 함.
 - 시험: 단위 251(새 11) · 화면 184(새 2, 기준 182) · 타입·빌드 통과.
-- 안 한 것: 네이티브(`build-store.yml`)·Worker CORS·`deploy.yml`·정책 문서 — 설계 문서 5-2·8장에 목록과 코드 조각. Arga 결정 9건은 설계 문서 11장.
-- main 에 넣는 것은 1.0.12 심사 통과·출시 뒤.
+- Arga 결정 9건 모두 추천안으로 승인(2026-12-01 22:00, HQ `decisions/2026-12-01-kata-1013-origin-move.md`) — 설계 문서 11장.
+- **2단계(같은 날 밤)**: `build-store.yml` 에 옮김 장치(가로채기·상태·실패 화면 [다시 시도] [나중에 하기]·자동 재시도 2번, 두 번째 lite)·`APP_BASE` 새 주소·
+  내부 시험용 "실패 흉내" 스위치(손으로 돌린 빌드만, `1.0.N-failsim`, 산출물 `…-FAILSIM-internal-only`)·빌드 끝 dex 검사. 관리자판 `build-apk.yml` 그대로.
+  약속 시험 `src/test/storeMoveContract.test.ts` 9개. 단위 260 · 화면 184 · 타입·빌드 통과.
+  로컬 Android 빌드: 흉내 꺼짐 debug·release 의 dex 에 흉내 코드 0, 켜짐 1. 에뮬레이터(naruve_phone)에서 옛 앱(main 코드)→새 앱 실제 옮김·다시 실행·흉내 실패 화면·나중에/다시 시도·비행기 모드 확인(설계 9-3).
+- S21 확인 순서는 설계 9-1(S21 은 흉내 꺼진 빌드, 흉내 빌드는 다른 폰, **앱 데이터 삭제 금지**). 먼저 Worker CORS·Cloudflare 배포가 있어야 함.
+- 안 한 것: Worker CORS·`deploy.yml`·정책 문서·Cloudflare(심사 뒤 Arga). main 에 넣는 것은 1.0.12 심사 통과·출시 뒤.
 
 ## 36차 — 코드 동결 (2026-11-25 · Arga "자잘한 수정 끝" · 배경은 `DECISIONS.md` 32장)
 
