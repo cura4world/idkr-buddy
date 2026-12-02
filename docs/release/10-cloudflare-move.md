@@ -30,14 +30,14 @@
 | 3 | Play 결제·검증 | 네이티브 Billing 8 → `/billing/verify` | Worker CORS(1번)만. 구독은 서버가 계정(uid)에 묶어 둠 → 주소와 무관 | — | 1번과 함께 |
 | 4 | 오류 신고(텔레그램) | 앱 → `/report` → Worker 가 텔레그램 | Worker CORS(1번)만 | — | 1번과 함께 |
 | 5 | 오늘의 카드 `/card/*` | `APP_ORIGINS` + 미리보기 출처(`CARD_EXTRA_ORIGINS`) | 1번에 포함(카드는 `APP_ORIGINS` 도 봄) | — | 1번과 함께 |
-| 6 | 회원 서버 kata-sermon Worker(`member.ts`·`medaliSync.ts`·`bibleKo.ts`) | 이 저장소에 코드 없음 | 스토어 앱은 회원키를 쓰지 않아 영향 없음. 단 스토어 앱에서 신앙 화면(관리자 등급)의 성경 받기가 kata-sermon 을 부르면 그 Worker 의 CORS 도 새 출처가 필요 → **Arga 기기에서 확인**할 항목 | HQ/Arga | 시험 때 |
+| 6 | 회원 서버 kata-sermon Worker(`member.ts`·`medaliSync.ts`·`bibleKo.ts`) | 이 저장소에 코드 없음 | 스토어 앱은 회원키를 쓰지 않아 영향 없음. 단 스토어 앱에서 신앙 화면(관리자 등급)의 성경 받기가 kata-sermon 을 부르면 그 Worker 의 CORS 도 새 출처가 필요 → **Arga 기기에서 확인**할 항목. **3단계 코드 확인(2026-12-02)**: kata-sermon 으로 가는 길은 모두 이 기기의 회원키나 예전 서버 비밀키가 있어야 열리고, 스토어 앱에는 그것을 넣는 화면이 없으며 백업 파일에도 담기지 않는다 — 관리자·Special 등급이어도 스토어 앱은 kata-sermon 을 부르지 않으므로 **새 출처 허용은 필요 없음** | HQ/Arga | 시험 때 |
 | 7 | 성경 낭독 R2 | `<audio>` 재생(fetch 아님) | CORS 영향 없음. `AUDIO_BASE` 는 바꾸지 않는다(규칙) | — | — |
 | 8 | 정책 문서 | `privacy.html` 국외 이전 표에 "GitHub, Inc. — 앱 화면 파일 제공(GitHub Pages)" (57·122행) | **Cloudflare, Inc. — 앱 화면 파일 제공** 줄을 더한다. 옛 주소가 살아 있는 동안 GitHub 줄은 남김. ①`docs/release/policy-final/privacy.html` ②`public/privacy.html` 같게 → ③ naruve.app 게시는 HQ 가 홈페이지 세션에 지시 | Claude Code(①②) · HQ(③) | 1.0.13 출시 전 |
 | 9 | 앱 안 정책 링크 | `naruve.app/apps/kata-kata/...` 절대 주소 | 변경 없음 | — | — |
 | 10 | 서비스 워커·캐시 | 출처마다 따로. 범위 `/idkr-buddy/` | 새 주소에서 처음부터 설치(첫 실행은 화면 파일을 받아야 하므로 **인터넷 필요**). 옛 주소의 서비스 워커·캐시는 그대로 남음(지우지 않음, 11장) | — | — |
 | 11 | 배포 | `deploy.yml` 이 main push 때 Pages 로 | 같은 `dist/` 를 Cloudflare Pages 에도 올리는 단계 추가(8장). 두 곳이 늘 같은 빌드 | Claude Code(워크플로) · Arga(토큰) | 1.0.13 전 |
 | 12 | 검색 막기 | `index.html` 메타 noindex(Pages 는 사이트 맨 위가 아니라 robots.txt 가 듣지 않음) | 새 주소는 맨 위가 우리 것 → `robots.txt`(모두 막기) + `_headers` 의 `X-Robots-Tag: noindex` | Claude Code | 배포 단계와 함께 |
-| 13 | SPA 경로 | Pages 는 `404.html` 복사로 처리 | Cloudflare Pages 는 `_redirects` 에 `/idkr-buddy/* /idkr-buddy/index.html 200` | Claude Code | 배포 단계와 함께 |
+| 13 | SPA 경로 | Pages 는 `404.html` 복사로 처리 | Cloudflare Pages 도 같은 `404.html` 로 처리(`_redirects` 의 SPA 줄은 쓰지 않음 — 이유는 8장 Claude Code 2) | Claude Code | 배포 단계와 함께 |
 | 14 | 문서 | `03-architecture.md`(15·70행)·`CLAUDE.md` 배포 URL·`05`·`08` 체크리스트 | 새 주소와 "스토어 앱만" 을 적음 | Claude Code | 출시 때 |
 | 15 | 보안 게이트·Play 데이터 보안 | 서명은 동결 기준 소스 지문 | 다시 받음(9장) | HQ·Arga | 출시 전 |
 | 16 | 미리보기 APK | 화면이 APK 안 | 옮김 장치 시험용으로 쓰지 않음(출처가 다름). 바꿀 것 없음 | — | — |
@@ -220,7 +220,7 @@ localStorage 는 한 출처에 5MB 남짓이라 통째로 옮겨도 작다. 하�
 ### Arga
 
 1. 새 주소 결정(7장).
-2. Cloudflare 대시보드: Pages 프로젝트 만들기(이름 예 `kata-kata-app`, "직접 올리기") → 사용자 지정 도메인 `kata.naruve.app` 연결(naruve.app 이 같은 계정이면 DNS 자동).
+2. Cloudflare 대시보드: Pages 프로젝트 만들기 — 이름은 **`kata-kata-app`**(확정, `deploy.yml` 이 이 이름으로 올림), "직접 올리기", 프로덕션 브랜치는 **`main`**(`deploy.yml` 이 `--branch=main` 으로 올림) → 사용자 지정 도메인 `kata.naruve.app` 연결(naruve.app 이 같은 계정이면 DNS 자동).
 3. API 토큰 만들기(권한: 그 계정의 Pages 편집만) → GitHub 저장소 비밀값 `CLOUDFLARE_API_TOKEN`·`CLOUDFLARE_ACCOUNT_ID` 등록(Claude 는 값을 보지 않음).
 4. Worker 배포 승인(2장 1번).
 5. Play Console: 1.0.13 AAB 를 내부 테스트로 → S21 확인 → 프로덕션 단계적 출시(예 20% → 100%).
@@ -228,9 +228,13 @@ localStorage 는 한 출처에 5MB 남짓이라 통째로 옮겨도 작다. 하�
 
 ### Claude Code
 
-1. Worker `APP_ORIGINS`·`test.mjs` 에 새 출처 추가(옛 출처 유지) → 시험 → Arga 승인 뒤 배포.
-2. `deploy.yml`: 기존 Pages 단계는 그대로 두고, 같은 `dist/` 를 `cf-out/idkr-buddy/` 로 옮겨 `cf-out/robots.txt`(모두 막기)·`cf-out/_headers`(`X-Robots-Tag: noindex`, `sw.js` 캐시 안 함)·`cf-out/_redirects`(`/idkr-buddy/* /idkr-buddy/index.html 200`, `/ /idkr-buddy/ 302`) 와 함께 `npx wrangler pages deploy cf-out --project-name=<이름>` (비밀값이 없으면 이 단계는 건너뜀 — 지금 배포가 깨지지 않게).
-3. 정책 문서 ①② 에 Cloudflare 줄(2장 8번) → 게시는 HQ.
+1. Worker `APP_ORIGINS`·`test.mjs` 에 새 출처 추가(옛 출처 유지) → 시험 → Arga 승인 뒤 배포. — **3단계에서 함(이 브랜치, 2026-12-02)**. 배포는 하지 않음.
+2. `deploy.yml`: 기존 Pages 단계는 그대로 두고, 같은 `dist/` 를 `cf-out/idkr-buddy/` 로 옮겨 `cf-out/robots.txt`(모두 막기)·`cf-out/_headers`(`X-Robots-Tag: noindex`, `sw.js` 캐시 안 함)·`cf-out/_redirects`(`/ /idkr-buddy/ 302`) 와 함께 `npx --yes wrangler@4 pages deploy cf-out --project-name=kata-kata-app --branch=main` (비밀값이 없으면 이 단계는 건너뜀 — 지금 배포가 깨지지 않게). — **3단계에서 함(이 브랜치, 2026-12-02)**.
+   **처음 지시와 다른 점**: `_redirects` 에 `/idkr-buddy/* /idkr-buddy/index.html 200` 을 넣지 않았다. `wrangler pages dev`(로컬, 원격 변경 없음)로 확인하니
+   그 줄은 Cloudflare 가 "무한 반복"으로 보고 무시했고, 듣는 모양(`/idkr-buddy/* /idkr-buddy/ 200`)으로 바꾸면 이 규칙이 **실제 파일보다 먼저** 적용돼
+   JS·CSS·`sw.js`·`manifest.webmanifest` 까지 모두 `index.html` 로 나갔다(앱이 흰 화면). 그래서 SPA 경로는 기존 단계가 만드는 `404.html`(= `index.html`)이 받는다 —
+   지금 GitHub Pages 와 같은 동작(파일 없는 주소는 404 상태로 앱 화면, 서비스 워커가 설치된 뒤에는 서비스 워커가 200 으로 띄움). 네이티브는 500 이상만 인터넷 안내로 보므로 404 는 그대로 앱이 뜬다.
+3. 정책 문서 ①② 에 Cloudflare 줄(2장 8번) → 게시는 HQ. — **3단계에서 함(이 브랜치, 2026-12-02)**. 시행일·최종 수정 날짜는 게시하는 날 고친다.
 4. `build-store.yml`: 옮김 장치·`APP_BASE` 새 주소·실패 흉내 스위치 — **2단계에서 함(이 브랜치, 5-2)**.
 5. 이 브랜치의 웹 코드(originMove 묶음)를 main 에 넣는 것은 **심사 통과·출시 뒤**(심사 중 main 화면 변경 금지). 웹 코드는 다리가 없는 앱에서는 아무것도 하지 않으므로 1.0.13 AAB 보다 먼저 배포해도 된다.
 
