@@ -24,7 +24,10 @@
 // 설정(비밀값·변수)은 docs/release/03-architecture.md 의 표를 봅니다.
 // 이 파일에는 정규식 리터럴을 쓰지 않습니다(저장소 규칙). new RegExp 만 씁니다.
 
-const APP_ORIGINS = ["https://cura4world.github.io"];
+// 스토어 앱 화면 주소. 1.0.13 부터 스토어 앱은 Cloudflare(kata.naruve.app)에서 열고,
+// 1.0.12 스토어 앱·관리자판·회원판은 GitHub Pages(cura4world.github.io)를 계속 쓰므로 둘 다 받습니다
+// (docs/release/10-cloudflare-move.md 2장 1번).
+const APP_ORIGINS = ["https://cura4world.github.io", "https://kata.naruve.app"];
 
 // ── 기능별 한도 (S41 — 결정 문서 "무료와 Plus" 표가 정본, docs/release/08 에 사본) ──
 //
