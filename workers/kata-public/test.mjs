@@ -169,6 +169,35 @@ test("살아 있음 + CORS", async () => {
   assert.equal(r2.headers.get("access-control-allow-origin"), null);
 });
 
+test("CORS: 새 주소(1.0.13)·옛 주소(1.0.12·관리자판) 허용, 비슷한 모르는 주소 거절", async () => {
+  __resetCachesForTest();
+  const env = makeEnv();
+  const NEW_ORIGIN = "https://kata.naruve.app";
+  for (const origin of [NEW_ORIGIN, ORIGIN]) {
+    const get = await call(env, "GET", "/", { headers: { origin } });
+    assert.equal(get.headers.get("access-control-allow-origin"), origin, origin);
+    const pre = await call(env, "OPTIONS", "/auth/google", { headers: { origin } });
+    assert.equal(pre.headers.get("access-control-allow-origin"), origin, "OPTIONS " + origin);
+    // 로그인 응답(실제 길)에도 붙음
+    const login = await call(env, "POST", "/auth/google", { body: { idToken: await idToken({}) }, headers: { origin } });
+    assert.equal(login.status, 200);
+    assert.equal(login.headers.get("access-control-allow-origin"), origin, "POST " + origin);
+  }
+  for (const origin of [
+    "https://evil.example",
+    "http://kata.naruve.app",
+    "https://kata.naruve.app.evil.example",
+    "https://naruve.app",
+    "https://ganada.naruve.app",
+    "https://kata-kata-app.pages.dev",
+    "https://cura4world.github.io.evil.example",
+    "null",
+  ]) {
+    const r = await call(env, "GET", "/", { headers: { origin } });
+    assert.equal(r.headers.get("access-control-allow-origin"), null, origin);
+  }
+});
+
 test("로그인: 올바른 토큰은 세션, 잘못된 토큰은 거절", async () => {
   __resetCachesForTest();
   const env = makeEnv();
