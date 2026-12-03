@@ -261,12 +261,16 @@ export default function StudyMode() {
     }
   }, [currentIndex, leaving]);
 
+  // 재생·타이머·소리를 모두 멈춥니다(상태 변경 없음 — 화면을 떠날 때도 부릅니다).
+  // 실행 번호를 올려 두어야, 멈춘 소리가 "읽기 끝"으로 처리돼도 다음 카드 읽기가 예약되지 않습니다(2026-12-04 W1 B1).
   const cancelOperations = () => {
     isAutoPlayingRef.current = false;
     autoRunRef.current += 1;
     if (autoPlayRef.current) { clearTimeout(autoPlayRef.current); autoPlayRef.current = null; }
     try { speechSynthesis?.cancel?.(); } catch(e) {}
     try { (window as any).AndroidTTS?.stop?.(); } catch(e) {}
+    try { stopNative(); } catch(e) {}
+    try { ttsPlayer.stop(); } catch(e) {}
     releaseWakeLock();
   };
 
@@ -352,14 +356,13 @@ export default function StudyMode() {
     toast(next ? "반복 재생 켜짐" : "반복 재생 꺼짐");
   };
 
+  // 화면을 닫을 때(폰 뒤로가기 포함 — handleBack 을 거치지 않음) 자동재생을 끝냅니다
   useEffect(() => {
     return () => {
-      if (autoPlayRef.current) clearTimeout(autoPlayRef.current);
       if (swipeTimer.current) clearTimeout(swipeTimer.current);
-      try { (window as any).AndroidTTS?.stop?.(); } catch(e) {}
-      try { speechSynthesis?.cancel?.(); } catch(e) {}
-      releaseWakeLock();
+      cancelOperations();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 옆으로 밀기 — 카드가 손가락을 따라 움직이다가, 놓으면 천천히 밀려 나가고 다음 카드가 들어옵니다
