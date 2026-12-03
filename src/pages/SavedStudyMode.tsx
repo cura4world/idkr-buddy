@@ -5,6 +5,8 @@ import { getSavedWords, removeSavedWord, Word } from "@/lib/store";
 import { ArrowLeft, ChevronLeft, ChevronRight, Shuffle, Volume2, Play, Square, RefreshCw, Lock, Unlock, Trash2 } from "lucide-react";
 import AutoPlayMark from "@/components/AutoPlayMark";
 import { toast } from "sonner";
+import { ttsPlayer } from "@/lib/tts";
+import { stopNative } from "@/lib/nativeTts";
 
 export default function SavedStudyMode() {
   const navigate = useNavigate();
@@ -27,6 +29,8 @@ export default function SavedStudyMode() {
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
   const isLoopingRef = useRef(false);
   const isAutoPlayingRef = useRef(false);
+  // 자동재생 실행 번호 (runAutoPlay) — 멈춘 뒤 늦게 끝난 옛 읽기가 다음 카드를 예약하지 않게
+  const autoRunRef = useRef(0);
   const autoRandomRef = useRef(false);
 
   const shuffledWords = useMemo(() => {
@@ -123,16 +127,21 @@ export default function SavedStudyMode() {
     if (currentIndex > 0) { setIsFlipped(false); setIsBreathing(false); setCurrentIndex((i) => i - 1); }
   }, [currentIndex]);
 
+  // 재생·타이머·소리를 모두 멈춥니다(상태 변경 없음 — 화면을 떠날 때도 부릅니다, 2026-12-04 W1 B1)
   const cancelOperations = () => {
     isAutoPlayingRef.current = false;
+    autoRunRef.current += 1;
     if (autoPlayRef.current) { clearTimeout(autoPlayRef.current); autoPlayRef.current = null; }
     try { speechSynthesis?.cancel?.(); } catch (e) {}
     try { (window as any).AndroidTTS?.stop?.(); } catch (e) {}
+    try { stopNative(); } catch (e) {}
+    try { ttsPlayer.stop(); } catch (e) {}
     releaseWakeLock();
   };
 
   const stopAutoPlay = useCallback(() => {
     isAutoPlayingRef.current = false;
+    autoRunRef.current += 1;
     setIsAutoPlaying(false); setIsAutoRandom(false); setIsScreenLocked(false);
     if (autoPlayRef.current) { clearTimeout(autoPlayRef.current); autoPlayRef.current = null; }
     try { speechSynthesis?.cancel?.(); } catch (e) {}
@@ -141,10 +150,12 @@ export default function SavedStudyMode() {
     releaseWakeLock();
   }, []);
 
-  const runAutoPlay = useCallback(async (index: number, playWords: Word[], lang: "id" | "ko") => {
-    if (!isAutoPlayingRef.current) return;
+  // run: 이 재생의 번호(StudyMode 와 같은 방식). 번호가 바뀌면(멈춤·화면 닫힘·다시 재생) 옛 재생은 스스로 끝납니다.
+  const runAutoPlay = useCallback(async (index: number, playWords: Word[], lang: "id" | "ko", run: number = autoRunRef.current) => {
+    const alive = () => isAutoPlayingRef.current && run === autoRunRef.current;
+    if (!alive()) return;
     if (index >= playWords.length) {
-      if (isLoopingRef.current) { const nextWords = autoRandomRef.current ? [...playWords].sort(() => Math.random() - 0.5) : playWords; runAutoPlay(0, nextWords, lang); return; }
+      if (isLoopingRef.current) { const nextWords = autoRandomRef.current ? [...playWords].sort(() => Math.random() - 0.5) : playWords; runAutoPlay(0, nextWords, lang, run); return; }
       isAutoPlayingRef.current = false;
       setIsAutoPlaying(false); setIsAutoRandom(false); setIsScreenLocked(false);
       setIsFlipped(false); setCurrentIndex(0); setAutoCurrentWord(undefined);
@@ -154,19 +165,20 @@ export default function SavedStudyMode() {
     }
     setIsFlipped(false); setIsBreathing(false); setCurrentIndex(index);
     await new Promise<void>((resolve) => { autoPlayRef.current = setTimeout(() => { setAutoCurrentWord(playWords[index]); resolve(); }, 650); });
-    if (!isAutoPlayingRef.current) return;
+    if (!alive()) return;
     await new Promise<void>((resolve) => { autoPlayRef.current = setTimeout(async () => { const frontText = lang === "id" ? playWords[index].word : playWords[index].meaning; await speak(frontText, lang); resolve(); }, 1000); });
-    if (!isAutoPlayingRef.current) return;
+    if (!alive()) return;
     await new Promise<void>((resolve) => { autoPlayRef.current = setTimeout(() => { setIsFlipped(true); resolve(); }, 1500); });
-    if (!isAutoPlayingRef.current) return;
+    if (!alive()) return;
     await new Promise<void>((resolve) => { autoPlayRef.current = setTimeout(async () => { const backLang: "id" | "ko" = lang === "id" ? "ko" : "id"; const backText = lang === "id" ? playWords[index].meaning : playWords[index].word; await speak(backText, backLang); resolve(); }, 700); });
-    if (!isAutoPlayingRef.current) return;
-    autoPlayRef.current = setTimeout(() => { runAutoPlay(index + 1, playWords, lang); }, 1500);
+    if (!alive()) return;
+    autoPlayRef.current = setTimeout(() => { runAutoPlay(index + 1, playWords, lang, run); }, 1500);
   }, []);
 
   const startAutoPlay = (random: boolean) => {
     if (isAutoPlaying) { stopAutoPlay(); return; }
     const playWords = random ? [...words].sort(() => Math.random() - 0.5) : [...words];
+    autoRunRef.current += 1;
     autoRandomRef.current = random; isAutoPlayingRef.current = true;
     setIsAutoRandom(random); setIsAutoPlaying(true); setCurrentIndex(0); setIsFlipped(false);
     setAutoCurrentWord(playWords[0]); requestWakeLock(); runAutoPlay(0, playWords, frontLang);
@@ -177,12 +189,10 @@ export default function SavedStudyMode() {
     toast(next ? "반복 재생 켜짐" : "반복 재생 꺼짐");
   };
 
+  // 화면을 닫을 때(폰 뒤로가기 포함 — 헤더 뒤로 단추를 거치지 않음) 자동재생을 끝냅니다
   useEffect(() => {
-    return () => {
-      if (autoPlayRef.current) clearTimeout(autoPlayRef.current);
-      try { speechSynthesis?.cancel?.(); } catch (e) {}
-      releaseWakeLock();
-    };
+    return () => { cancelOperations(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleTouchStart = (e: React.TouchEvent) => { setTouchStart(e.touches[0].clientX); };
