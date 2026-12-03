@@ -323,6 +323,29 @@ export function mergeDay(mine: DailyLog | null, others: OthersLogs, date: string
   return { date, points, total, usageMs };
 }
 
+// ── 공부한 날 (1.0.13 인앱 평가 요청 조건, lib/inAppReview.ts) ─────────
+/** 공부한 날인가 — 점수가 있거나 공부 시간이 1분 이상인 날. 순수 함수. */
+export function isStudyDay(log: Partial<DailyLog> | null | undefined): boolean {
+  if (!log) return false;
+  if (typeof log.total === "number" && log.total > 0) return true;
+  const p = log.points || {};
+  for (const k of Object.keys(p)) {
+    const v = (p as Record<string, number | undefined>)[k];
+    if (typeof v === "number" && v > 0) return true;
+  }
+  return typeof log.usageMs === "number" && log.usageMs >= 60 * 1000;
+}
+
+/** 이 기기 훈장 일일 기록 가운데 공부한 날 수. 읽지 못하면 0(평가 요청을 하지 않는 쪽). */
+export async function countStudyDays(): Promise<number> {
+  try {
+    const all = await getAll<DailyLog>(STORE_DAILY);
+    return all.filter((d) => isStudyDay(d)).length;
+  } catch (e) {
+    return 0;
+  }
+}
+
 // ── 엔진 스냅샷 ───────────────────────────────────────────────────
 export interface MedaliSnapshot {
   apiColor: MedaliColor;
