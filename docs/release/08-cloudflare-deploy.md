@@ -125,6 +125,11 @@ Get-Content -Raw "<JSON 파일 경로>" | npx wrangler secret put PLAY_SERVICE_A
 
 **(4) 관리자 열쇠(ADMIN_KEY)** — 새로 만드는 값입니다. **32자 이상**이어야 합니다.
 
+> **2026-12-04 교체 — 값은 Windows 자격 증명 관리자 `kata-public/ADMIN_KEY` 에만(클립보드 방식은 저장이 빠져 분실).**
+> 다시 바꿀 때는 저장소 밖 `../admin-key-rotate.ps1`(만들기 → 자격 증명 저장 → 표준 입력으로 `secret put` → `/admin/budget` 200·무열쇠 403 확인)을 쓴다.
+> 이 PC 는 콘솔 입력 인코딩이 BOM 붙은 UTF-8 이라, .NET 으로 표준 입력을 넘기면 값 앞에 보이지 않는 BOM 이 붙어 403 이 났다 — 그 스크립트가 막는다.
+> 아래 클립보드 절차는 첫 배포(2026-11-15) 기록으로 남긴다.
+
 먼저 무작위 48자를 만들어 **클립보드에 복사**합니다(화면에는 나오지 않습니다):
 
 ```powershell
