@@ -188,6 +188,8 @@ jobs:
               implementation "${credGroup}:credentials-play-services-auth:1.5.0"
               implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
               implementation 'com.android.billingclient:billing:8.0.0'
+              // 1.0.13 인앱 평가 요청 — Google Play 공식 인앱 리뷰 API (Maven 최신 안정판, 2026-12-04 확인)
+              implementation 'com.google.android.play:review:2.0.2'
           }
           GRADLE
 
@@ -307,6 +309,9 @@ jobs:
           import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
           import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
           import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+          import com.google.android.play.core.review.ReviewInfo;
+          import com.google.android.play.core.review.ReviewManager;
+          import com.google.android.play.core.review.ReviewManagerFactory;
 
           import org.json.JSONArray;
           import org.json.JSONObject;
@@ -448,6 +453,49 @@ jobs:
                   @JavascriptInterface
                   public String version() {
                       return BuildConfig.VERSION_NAME;
+                  }
+              }
+
+              // ── KataReview: Play 인앱 평가 요청 (1.0.13, 웹 쪽 조건은 src/lib/inAppReview.ts) ──
+              // Google 이 실제로 창을 띄울지는 Google 이 정합니다. 떴는지는 알 수 없으므로 웹에 결과를 돌려주지 않습니다.
+              // 실패·예외는 모두 조용히 넘어갑니다(앱이 깨지지 않게).
+              private class ReviewBridge {
+                  @JavascriptInterface
+                  public boolean isAvailable() {
+                      return true;
+                  }
+
+                  // 처음 설치 시각(밀리초). 업데이트해도 그대로입니다. 읽지 못하면 0 — 웹이 이 폰에서 처음 본 날로 대신합니다.
+                  @JavascriptInterface
+                  public long installedAt() {
+                      try {
+                          return getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime;
+                      } catch (Exception e) {
+                          return 0L;
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void request() {
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              try {
+                                  final ReviewManager manager = ReviewManagerFactory.create(MainActivity.this);
+                                  manager.requestReviewFlow().addOnCompleteListener(task -> {
+                                      try {
+                                          if (!task.isSuccessful() || isFinishing() || isDestroyed()) return;
+                                          ReviewInfo info = task.getResult();
+                                          manager.launchReviewFlow(MainActivity.this, info);
+                                      } catch (Exception e) {
+                                          // 무시
+                                      }
+                                  });
+                              } catch (Exception e) {
+                                  // 무시
+                              }
+                          }
+                      });
                   }
               }
 
@@ -914,6 +962,7 @@ jobs:
                   webView.addJavascriptInterface(new AuthBridge(), "KataAuth");
                   webView.addJavascriptInterface(new BillingBridge(), "KataBilling");
                   webView.addJavascriptInterface(new FileBridge(), "AndroidFile");
+                  webView.addJavascriptInterface(new ReviewBridge(), "KataReview");
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
