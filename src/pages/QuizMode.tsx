@@ -4,6 +4,7 @@ import { getCategories, getWordsByCategory, Word } from "@/lib/store";
 import { goBackOr, wordbookFallback } from "@/lib/nav";
 import { ArrowLeft, RotateCcw, Shuffle, Volume2, VolumeX } from "lucide-react";
 import { medaliEngine } from "@/lib/medali";
+import { useReviewMoment } from "@/lib/inAppReview";
 import { displayWord } from "@/lib/wordCase";
 import PointFloat from "@/components/PointFloat";
 import { usePlan } from "@/lib/plan";
@@ -158,6 +159,9 @@ export default function QuizMode() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFinished]);
+
+  // 1.0.13 인앱 평가 요청: 결과 화면이 보이고 1초 뒤 조건을 봅니다(점수와 상관없음, lib/inAppReview.ts)
+  useReviewMoment(isFinished && questions.length > 0 && allWords.length >= 2);
 
   const handleSelect = useCallback(
     (choice: string) => {
