@@ -27,8 +27,9 @@ function markActivity(): void {
   lastActivity = Date.now();
 }
 
-/** 앱 안에서 음성이 나오는가 — 각 재생기의 상태를 읽기만 합니다(불러오는 중도 들으려는 것이라 셈) */
-function audioPlaying(): boolean {
+/** 앱 안에서 음성이 나오는가 — 각 재생기의 상태를 읽기만 합니다(불러오는 중도 들으려는 것이라 셈).
+ *  인앱 평가 요청(inAppReview.ts)도 "소리 재생 중이 아님" 확인에 씁니다(2026-12-04, 내보내기만 더함). */
+export function audioPlaying(): boolean {
   const on = (s: string | null | undefined) => s === "playing" || s === "loading";
   try { if (on(ttsPlayer.getState().state)) return true; } catch {}
   try { if (on(bibleAudioPlayer.getState().state)) return true; } catch {}
