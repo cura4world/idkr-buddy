@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { displayMeaning } from "@/lib/wordbookGroups";
 import { isStoreApp } from "@/lib/platform";
 import { ttsPlayer } from "@/lib/tts";
-import { useReviewMoment } from "@/lib/inAppReview";
 import { hasNativeTts, isWordLike, speakNative, stopNative } from "@/lib/nativeTts";
 
 
@@ -56,8 +55,6 @@ export default function StudyMode() {
   const [isAutoRandom, setIsAutoRandom] = useState(false);
   const [isLooping, setIsLooping] = useState(false);
   const [autoCurrentWord, setAutoCurrentWord] = useState<Word | undefined>(undefined);
-  // 자동 재생이 반복 없이 끝까지 돌았는가 (1.0.13 인앱 평가 요청의 "끝낸 순간")
-  const [autoDone, setAutoDone] = useState(false);
   const [frontLang, setFrontLang] = useState<"id" | "ko">("id");
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const autoPlayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -308,7 +305,6 @@ export default function StudyMode() {
       setIsAutoPlaying(false); setIsAutoRandom(false); setIsScreenLocked(false);
       setIsFlipped(false); setCurrentIndex(0); setAutoCurrentWord(undefined);
       releaseWakeLock();
-      setAutoDone(true);
       toast("자동 재생이 끝났습니다");
       return;
     }
@@ -349,7 +345,6 @@ export default function StudyMode() {
     if (sourceWords.length === 0) return;
     const playWords = random ? [...sourceWords].sort(() => Math.random() - 0.5) : [...sourceWords];
     autoRunRef.current += 1;
-    setAutoDone(false);
     quotaHitRef.current = false; // 재생 전에 스피커를 눌러 남은 표시는 지웁니다
     autoRandomRef.current = random; isAutoPlayingRef.current = true;
     setSlideDir(1); setIsAutoRandom(random); setIsAutoPlaying(true); setCurrentIndex(0); setIsFlipped(false);
@@ -416,10 +411,6 @@ export default function StudyMode() {
   };
 
   // 기본 단어장 잠금 (무료 → 맛보기 01 만, 잠긴 것은 단어장 목록으로 · 성경과 신앙 → 관리자·Special Member 만)
-  // 1.0.13 인앱 평가 요청: 한 묶음을 끝까지 넘겼을 때 — 손으로 마지막 카드를 뒤집었거나 자동 재생이 끝까지 돌았을 때, 1초 뒤 조건을 봅니다
-  const lastCardSeen = !isAutoPlaying && displayWords.length > 0 && currentIndex === displayWords.length - 1 && isFlipped;
-  useReviewMoment(autoDone || lastCardSeen);
-
   if (category && category.isShared && !canOpenWordbook(category, plan.plus)) return <Navigate to="/wordbooks" replace />;
   if (category && category.isShared && !plan.staff && groupOf(category, categories) === "faith") {
     return <Navigate to="/wordbooks" replace />;
