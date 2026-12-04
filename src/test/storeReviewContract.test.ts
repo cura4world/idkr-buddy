@@ -101,9 +101,10 @@ describe("관리자판·미리보기에는 KataReview 가 없다", () => {
 });
 
 describe("웹이 같은 이름을 쓴다 (src/lib/inAppReview.ts)", () => {
-  it("window.KataReview 와 메서드 3개", () => {
+  // 2026-12-04 1-2단계: 웹은 설치 시각을 조건에 쓰지 않아 installedAt 은 부르지 않음(앱 쪽 3개 메서드는 위에서 그대로 확인) — 사용자 결정
+  it("window.KataReview 와 웹이 부르는 메서드 2개(isAvailable·request)", () => {
     expect(web).toContain("KataReview");
-    for (const m of ["isAvailable", "installedAt", "request"]) expect(web).toContain("b." + m);
+    for (const m of ["isAvailable", "request"]) expect(web).toContain("b." + m);
   });
   it("스토어 앱일 때만", () => {
     expect(web).toContain("isStoreApp()");
