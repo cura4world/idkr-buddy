@@ -173,6 +173,31 @@ export async function listCachedResultKeys(): Promise<string[]> {
   }
 }
 
+// 저장된 결과의 키와 저장 시각만 — 인앱 평가 요청의 "처음 채우기"가 씁니다(lib/inAppReview.ts, 1.0.13). 읽기만 합니다.
+export async function listCachedResultStamps(): Promise<{ key: string; savedAt: unknown }[]> {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve) => {
+      const out: { key: string; savedAt: unknown }[] = [];
+      const tx = db.transaction(STORE, "readonly");
+      const req = tx.objectStore(STORE).openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) {
+          resolve(out);
+          return;
+        }
+        const rec = cursor.value as Partial<DictCacheRecord> | undefined;
+        out.push({ key: String(cursor.key), savedAt: rec ? rec.savedAt : undefined });
+        cursor.continue();
+      };
+      req.onerror = () => resolve(out);
+    });
+  } catch {
+    return [];
+  }
+}
+
 // 저장된 결과 전부 삭제 (설정의 "비우기" 버튼)
 export async function clearCachedResults(): Promise<void> {
   try {
