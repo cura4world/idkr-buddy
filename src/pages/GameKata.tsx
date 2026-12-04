@@ -36,7 +36,6 @@ const LEN_KO: Record<KataLen, string> = { 4: "네", 5: "다섯", 6: "여섯" };
 const CHIP_BG = "#EEEAF8";
 const CHIP_FG = "#5B4B9A";
 import { medaliEngine, dateKey } from "@/lib/medali";
-import { useReviewMoment } from "@/lib/inAppReview";
 import {
   G,
   CARD_SHADOW,
@@ -166,9 +165,6 @@ const GameKata = () => {
   const [floatOn, setFloatOn] = useState(false);
   // "게임 방법" 창 — 처음 들어올 때 자동으로 띄우지 않음, 단추를 눌러야 열림(2026-11-25)
   const [helpOpen, setHelpOpen] = useState(false);
-  // 이 화면에서 방금 맞혔는가 — 이미 맞힌 날 다시 들어온 것은 아님(1.0.13 인앱 평가 요청의 "끝낸 순간")
-  const [justWon, setJustWon] = useState(false);
-  useReviewMoment(justWon);
 
   const recRef = useRef(rec);
   recRef.current = rec;
@@ -281,7 +277,6 @@ const GameKata = () => {
     setTyped("");
     setFreshRow(guesses.length - 1);
     if (done) {
-      if (won) setJustWon(true);
       setStreak(currentStreak());
       speakWord(answer.word);
       const fresh = countLevel();
