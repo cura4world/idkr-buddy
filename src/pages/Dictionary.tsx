@@ -31,6 +31,7 @@ import { publicAiErrorText } from "@/lib/aiErrors";
 import { isStoreApp } from "@/lib/platform";
 import { dropReturnTicket } from "@/lib/readReturn";
 import { medaliEngine } from "@/lib/medali";
+import { noteDictSearch, useSearchReviewMoment } from "@/lib/inAppReview";
 import { useBackClose } from "@/hooks/useBackClose";
 import { loadVoiceLang, saveVoiceLang, voiceLangLabel } from "@/lib/voiceSearchLang";
 import VoiceSearchPill from "@/components/VoiceSearchPill";
@@ -297,6 +298,10 @@ const Dictionary = () => {
   const sheetBackPendingRef = useRef(false); // 담을 단어장 시트를 버튼으로 닫으며 뺀 칸
   const autoQueryPendingRef = useRef(false); // 주소(?q=)로 들어온 첫 검색
   const pendingPushRef = useRef<string | null>(null); // 최근 검색 플로팅이 닫히는 동안 미뤄 둔 칸
+  // 1.0.13 인앱 평가 요청(lib/inAppReview.ts): 센 검색 결과가 화면에 나올 때마다 오르는 번호와, 지금 떠 있는 결과의 검색어.
+  // 같은 결과를 다시 그리는 것(뒤로가기로 되돌아온 결과·"다시 만들어 보기"·떠 있는 말을 또 찾음)은 세지 않습니다.
+  const [reviewTick, setReviewTick] = useState(0);
+  const shownTermRef = useRef("");
 
   const [saved, setSaved] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -404,6 +409,7 @@ const Dictionary = () => {
     }
     autoQueryPendingRef.current = false;
     if (!hasGeminiApiKey()) {
+      shownTermRef.current = "";
       setError(errorMessage("NO_API_KEY"));
       setResult(null);
       setQuery(w); // 입력한 내용 유지
@@ -431,6 +437,12 @@ const Dictionary = () => {
     // 결과를 띄운 뒤 공통 마무리 (히스토리 기록 + 뒤로가기용 상태 쌓기)
     const finishSuccess = () => {
       setHistory(pushHistory(w));
+      // 1.0.13 인앱 평가 요청: 새로 찾은 결과가 다 나온 순간 — 한 번 세고 2초 타이머 번호를 올림(다리가 없으면 기록·타이머 없음)
+      if (entry !== "none" && shownTermRef.current !== w) {
+        noteDictSearch(cacheKey);
+        setReviewTick((n) => n + 1);
+      }
+      shownTermRef.current = w;
     };
 
     // 저장된(또는 검증된) 결과를 화면에 올립니다 — 정정 목록·저장본 경로가 함께 씁니다.
@@ -509,6 +521,7 @@ const Dictionary = () => {
         setKoSentence(prevSnap.koSentence);
         toast(errorMessage(e?.message || ""));
       } else {
+        shownTermRef.current = "";
         setError(errorMessage(e?.message || ""));
       }
       setQuery(w); // 검색 실패 시 입력한 내용을 검색창에 되돌려 둠 (다시 타이핑할 필요 없음)
@@ -568,6 +581,7 @@ const Dictionary = () => {
     setQuery("");
     setLastTerm("");
     lastTermRef.current = "";
+    shownTermRef.current = "";
     setHistory(loadHistory());
   };
 
@@ -756,6 +770,8 @@ const Dictionary = () => {
   }, []);
 
   const isHome = !loading && !error && !result && !idSentence && !koWord && !koSentence;
+  // 1.0.13 인앱 평가 요청: 결과가 다 나오고 2초 — 그 사이 새 검색 입력(검색창 글자 바뀜·최근 검색 열림)·결과 바뀜·화면 이동이면 취소
+  useSearchReviewMoment(reviewTick, !loading && !error && !showHistory && !!(result || idSentence || koWord || koSentence), query);
 
   // ---- 음성 검색 ----
   // 듣기 언어 — 마이크 옆 한/IN 버튼으로 바꾸고 기기에 기억합니다(홈과 같은 값)
