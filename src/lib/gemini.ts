@@ -6,25 +6,34 @@ import { isMemberActive, isMemberKeyShape } from "@/lib/member";
 import { callGeminiJSON } from "@/lib/geminiText";
 import { hasPublicSession } from "@/lib/account";
 
-const GEMINI_KEY_STORAGE = "geminiApiKey";
+// 스토어 앱 전용 번들(빌드 상수 __GEMINI_KEY_STORE__ = false, VITE_STORE_BUNDLE=1)에는 저장 이름도, 읽고 쓰는 코드도
+// 들어가지 않습니다(2026-12-07 W2, Tu tu DECISIONS 35장 방식). 그때 getGeminiApiKey 는 언제나 "" 이고
+// setGeminiApiKey 는 아무 일도 하지 않습니다 — AI 는 로그인 세션 길만 탑니다(aiProxy.geminiTarget).
+// 지금의 모든 빌드(GitHub Pages = 관리자판·회원판·스토어 앱 공용, 미리보기)는 true 라 예전과 같습니다.
+const GEMINI_KEY_STORAGE = __GEMINI_KEY_STORE__ ? "geminiApiKey" : "";
 
 export function getGeminiApiKey(): string {
-  try {
-    return localStorage.getItem(GEMINI_KEY_STORAGE)?.trim() || "";
-  } catch {
-    return "";
+  if (__GEMINI_KEY_STORE__) {
+    try {
+      return localStorage.getItem(GEMINI_KEY_STORAGE)?.trim() || "";
+    } catch {
+      return "";
+    }
   }
+  return "";
 }
 
 export function setGeminiApiKey(key: string): void {
-  try {
-    if (key.trim()) {
-      localStorage.setItem(GEMINI_KEY_STORAGE, key.trim());
-    } else {
-      localStorage.removeItem(GEMINI_KEY_STORAGE);
+  if (__GEMINI_KEY_STORE__) {
+    try {
+      if (key.trim()) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, key.trim());
+      } else {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      }
+    } catch {
+      // localStorage 접근 실패 시 무시
     }
-  } catch {
-    // localStorage 접근 실패 시 무시
   }
 }
 
