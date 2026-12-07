@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ArrowLeft, Newspaper, Volume2, Loader2, Plus, Check, X, Maximize2, Minimize2, ChevronDown } from "lucide-react";
 import { useWideMode } from "@/lib/wideMode";

@@ -3,7 +3,7 @@
 // 출처: 인도네시아 기독교 현황 및 교단 현황 보고서 (2020~2025 자료 기준)
 
 import { useState, useEffect, useRef, ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { ArrowLeft, Cross, ChevronDown, ChevronUp } from "lucide-react";

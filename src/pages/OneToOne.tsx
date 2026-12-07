@@ -7,7 +7,7 @@
 // 캐시합니다. 마지막 본 쪽은 localStorage("onetoone-last-page")에 남습니다.
 
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Loader2, RotateCcw,

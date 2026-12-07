@@ -9,7 +9,7 @@
 // 구독 화면에서 한 번 뒤로 = 창을 열기 전 화면이 되게 합니다. 구독 화면의 하단 탭은 창을 연 화면의 탭(④).
 
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { Lock } from "lucide-react";
 import FormSheet, { FormPrimaryButton } from "@/components/FormSheet";
 import LockTitle from "@/components/LockTitle";

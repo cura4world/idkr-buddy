@@ -13,7 +13,7 @@
 //   · 공개판: 선교 역사 핀(staff)은 관리자·Special Member 에게만
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { goBackOr } from "@/lib/nav";
 import { ArrowLeft, Plus, Minus, Volume2, X, Check, MapPin } from "lucide-react";

@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { MEDALI_COLORS } from "@/lib/medali";
 

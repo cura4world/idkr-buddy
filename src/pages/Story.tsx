@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import type { ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ArrowLeft, Volume2, Loader2, BookOpen, Lightbulb, Maximize2, Minimize2, Play, Pause } from "lucide-react";
 import LockMark from "@/components/LockMark";

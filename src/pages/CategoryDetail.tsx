@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
-import { useParams, useNavigate, useLocation, Navigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Navigate } from "react-router";
 import { getCategories, getWordsByCategory, Word, Category, reorderWords, deleteWord, getWords, saveWords, deleteCategory, archiveMyWordbook, nextArchiveName, moveWordsToCategory } from "@/lib/store";
 import { goBackOr, wordbookFallback } from "@/lib/nav";
 import AddWordDialog from "@/components/AddWordDialog";

@@ -13,7 +13,7 @@
 //   - <Routes> 보다 앞에 두어야 이 레이아웃 효과가 화면들보다 먼저 돕니다.
 
 import { useLayoutEffect } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router";
 
 const positions = new Map<string, number>();
 const frozen = new Set<string>();

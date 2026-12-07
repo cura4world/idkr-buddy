@@ -2,7 +2,7 @@
 // 인도네시아 종교 — 고정 콘텐츠 (6개 공인 종교의 분포와 특징)
 
 import { useState, useEffect, useRef, ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { isStoreApp } from "@/lib/platform";

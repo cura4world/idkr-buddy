@@ -9,7 +9,7 @@
 // 관리자판·회원판에는 탭 막대가 없어 예전처럼 뒤로가기를 둡니다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { toast } from "sonner";
 import { goBackOr } from "@/lib/nav";
 import { listRounds } from "@/lib/medali";

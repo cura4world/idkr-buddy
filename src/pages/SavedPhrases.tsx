@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, Bookmark } from "lucide-react";
 import { goBackOr } from "@/lib/nav";
 import { usePlan } from "@/lib/plan";

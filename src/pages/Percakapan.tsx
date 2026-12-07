@@ -5,7 +5,7 @@
 // 공개판 무료는 회화집이 Plus 기능입니다. 다만 예전에 직접 만든 회화집은 계속 읽을 수 있습니다.
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, ChevronDown, ChevronRight, Loader2, MessagesSquare, Plus, RotateCcw } from "lucide-react";
 import LockMark from "@/components/LockMark";
 import { openPlusLock } from "@/lib/plusLock";

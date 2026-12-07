@@ -5,7 +5,7 @@
 // 공개판 무료: 기본 회화집은 잠기고(누르면 안내 + 구독 화면), 직접 만든 회화집은 계속 읽힙니다.
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router";
 import { ArrowLeft, ChevronRight, MessagesSquare, Pencil, Trash2 } from "lucide-react";
 import AppSheet, { ChoiceRow, SHEET, SheetButton, SheetButtonRow } from "@/components/sheet/AppSheet";
 import { FORM_FIELD_CLASS, FORM_INPUT_CLASS } from "@/components/FormSheet";

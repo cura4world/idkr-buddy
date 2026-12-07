@@ -3,7 +3,7 @@
 // 관리자판·회원판 APK와 브라우저에서는 아무것도 하지 않고 그대로 통과시킵니다.
 
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { isStoreApp, PRIVACY_URL, TERMS_URL } from "@/lib/platform";

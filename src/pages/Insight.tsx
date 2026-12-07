@@ -7,7 +7,7 @@
 //     누르면 공용 안내 창(openPlusLock — 2026-11-23 맛보기·D3). 위에 귤색 안내 상자(누르면 구독 화면)
 //   · 하위 화면과 /map 은 App.tsx 에서 InsightGate 로 한 번 더 막습니다(주소로 바로 들어오는 경우)
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { isStoreApp } from "@/lib/platform";
 import { PAYWALL_PATH, usePlan } from "@/lib/plan";

@@ -5,7 +5,7 @@
 // 권한은 서버가 다시 확인합니다(설교문 비밀키 또는 관리자 회원키).
 
 import { useEffect, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, Loader2, Copy, Plus, RotateCcw, Unlink, Trash2, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { goBackOr } from "@/lib/nav";
