@@ -56,6 +56,11 @@ export default defineConfig(({ mode }) => ({
   base: '/idkr-buddy/',
   define: {
     __WEB_BUILD__: JSON.stringify(webBuildLabel()),
+    // 이 빌드가 기기에 Gemini 키를 둘 수 있는가(2026-12-07 W2, Tu tu DECISIONS 35장 방식). VITE_STORE_BUNDLE=1 로 만든
+    // 스토어 앱 전용 번들만 false — 그 번들에는 키 저장 이름·읽기·쓰기 코드가 들어가지 않는다(src/lib/gemini.ts·geminiText.ts·preview.ts).
+    // 지금은 그 값을 넣는 워크플로가 없다: GitHub Pages(관리자판·회원판·스토어 앱 1.0.13 까지 공용)·미리보기는 true 로 예전과 같다.
+    // 스토어 앱이 자기 주소(1.0.14 kata.naruve.app)로 옮겨 따로 빌드될 때 그 빌드에 붙인다.
+    __GEMINI_KEY_STORE__: JSON.stringify(process.env.VITE_STORE_BUNDLE !== "1"),
   },
   server: {
     // 개발 서버는 이 PC 에서만 열립니다. 예전 값 "::" 는 같은 와이파이의 다른 기기에서도 접속됐고,
