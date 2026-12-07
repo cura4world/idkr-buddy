@@ -335,10 +335,10 @@ npx esbuild <파일> --loader:.tsx=tsx --outfile=$env:TEMP\esbuild-check.js
   `data/categories/*.csv`에 있는 말은 아무리 검색해도 안 잡힌다. "극락조"가 공용 단어장
   CSV와 겹쳤는데 사전 검색으로 걸러지지 않은 전례가 있다
 - 시각적 변경은 자동 검증할 수 없다 (Playwright 미설치). 폰에서 눈으로 확인하는 단계이므로, 무엇을 확인해야 하는지 보고에 적을 것.
-- 배포 결과 확인:
+- 배포 결과 확인 (로그인된 `gh` 로 — 저장소가 비공개가 되면 로그인 없는 `curl` 은 404 가 난다):
 
 ```bash
-curl -s "https://api.github.com/repos/cura4world/idkr-buddy/actions/runs?per_page=4"
+gh run list --branch main --limit 4 --json number,workflowName,status,conclusion,headSha
 ```
 
 ## 커밋 규칙
