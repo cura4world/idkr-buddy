@@ -1454,7 +1454,9 @@ function sanitizeAiBody(kind, body, maxCharsOverride) {
     outGc.maxOutputTokens = Math.min(Math.max(want, 1), MAX_TEXT_OUTPUT_TOKENS);
     outGc.candidateCount = 1;
   }
-  return { contents, generationConfig: outGc };
+  // store: false — Gemini 가 이 요청·응답을 로그로 남기지 않게 합니다(요청 본문 최상위 필드, 2026-12-07 W2).
+  // 앱이 무엇을 보내도 받지 않고 이 서버가 언제나 false 를 붙입니다(위 허용 목록이라 앱의 store 는 이미 버려짐).
+  return { contents, generationConfig: outGc, store: false };
 }
 
 async function handleAi(request, env, model, ctx) {
@@ -2167,7 +2169,8 @@ async function cardCallProxy(env, model, body, ctx) {
     res = await tfetch(env.AI_PROXY_URL, {
       method: "POST",
       headers: { "content-type": "application/json", "x-kata-proxy": env.PROXY_SECRET, "x-kata-model": model },
-      body: JSON.stringify(body),
+      // store: false 는 언제나 이 서버가 붙입니다(sanitizeAiBody 와 같음, 2026-12-07 W2).
+      body: JSON.stringify(Object.assign({}, body, { store: false })),
     }, AI_TIMEOUT_MS);
   } catch (e) {
     await refundBudget(env, budget);
