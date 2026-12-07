@@ -18,7 +18,8 @@ import { isPreviewBuild } from "@/lib/plan";
 const OLD_TRIAL_USED_KEY = "kata-preview-trial-used";
 
 // "데이터 비우기"에서도 남겨 두는 값 — 미리보기 도구의 설정이지 앱 데이터가 아닙니다.
-const KEEP_KEYS = ["kata-preview-tier", "geminiApiKey"];
+// 스토어 앱 전용 번들(__GEMINI_KEY_STORE__ = false)에는 키 저장 이름을 넣지 않습니다(gemini.ts 와 같음, 2026-12-07 W2).
+const KEEP_KEYS = __GEMINI_KEY_STORE__ ? ["kata-preview-tier", "geminiApiKey"] : ["kata-preview-tier"];
 
 // indexedDB.databases() 가 없는 웹뷰를 위한 목록 (src 의 DB_NAME 전부, 2026-11-10 기준)
 const KNOWN_DBS = [
