@@ -1033,3 +1033,22 @@ Arga 가 2026-11-14 밤에 콘솔에서 끝낸 것을 사실 그대로 적는다
   1단계의 `kata-review-first-seen` 은 이제 쓰지 않는다(1단계는 배포되지 않아 실제 폰에 이 키는 없다).
 - **처음 뜨는 시점**: 1.0.13 이 나간 날부터, 업데이트한 앱에서 조건을 채운 사람. 1.0.12 때부터 사전을 써 온 사람은 처음 채우기 덕에 업데이트 뒤 첫 사전 검색에서 ①②를 이미 채울 수 있다.
 - **데이터**: 앱이 새로 모으거나 보내는 데이터는 없다(세 키는 이 폰에만, 리뷰 자체는 Google 이 처리). 개인정보처리방침·Play 데이터 보안 양식은 바꾸지 않는다.
+
+## 35. W2 웹 배포 묶음 — react-router 7 · Gemini 키 코드 빼는 스위치 · store:false (2026-12-07, Arga 승인 "순서에 적은 제안대로", 준비·시험까지)
+
+- **react-router 6.30.6 → 7.18.7**(Tu tu 와 같은 판·같은 방식, Tu tu `docs/specs/2026-12-02-react-router-7.md`): `react-router-dom` 을 빼고 `react-router` 하나로, `src/` 가져오기 52곳만 바꿨다(가져오는 이름 그대로).
+  잠금 파일 변화는 `react-router-dom`·`@remix-run/router` 빠짐, `react-router` 7.18.7, 새 의존성 `cookie`·`set-cookie-parser` 뿐. 닫힌 권고 4개(GHSA-wrjc-x8rr-h8h6 · GHSA-337j-9hxr-rhxg · GHSA-7m2v-44vx-v55w · GHSA-x8j4-g9rr-8j87 matchPath ReDoS).
+  이 앱에 해당하는 7 의 변화는 "라우터 상태 바꿈을 startTransition 으로 감쌈" 하나다(`future` 플래그·데이터 라우터·상대 경로 `navigate("x")`·`navigate()` 반환값 사용 0곳).
+  첫 칸 `location.key === "default"`(goBackOr)와 `history.state` 모양은 그대로 — 화면 시험 `e2e/preview/router-v7.spec.ts` 로 확인.
+  WebView 크래시 규칙(setState 여러 개 + navigate)은 navigate·goBackOr 앞 4줄 안에 상태 setter 2개 이상인 곳 0곳(스크립트로 셈).
+- **빌드 상수 `__GEMINI_KEY_STORE__`**(Tu tu DECISIONS 35장과 같은 이름·같은 코드 모양): false 이면 `getGeminiApiKey`·`readApiKey` 는 "" 만, `setGeminiApiKey` 는 아무 일도 안 하고,
+  저장 이름 "geminiApiKey" 가 번들에 들어가지 않는다(`gemini.ts`·`geminiText.ts`·`preview.ts` 의 남겨 둘 키 목록).
+  **이 저장소에서는 `VITE_STORE_BUNDLE=1` 로 만든 빌드만 false 다. 지금 그 값을 넣는 워크플로는 없다** — 이유: 스토어 앱(1.0.13 까지)은 관리자판·회원판과 **같은 GitHub Pages 번들**을 연다
+  (`build-store.yml` 의 APP_BASE). 그 번들에서 키 코드를 빼면 관리자판·회원판의 키 칸·직접 호출이 깨진다. 스토어 앱이 자기 주소(1.0.14 `kata.naruve.app`, 브랜치 `prep/1.0.13-cloudflare` 의 deploy.yml)로
+  옮겨 따로 빌드될 때 그 빌드에 `VITE_STORE_BUNDLE=1` 을 붙이면 키 코드가 빠진다. 지금도 스토어 앱은 실행 중에 키를 쓰지 않는다(`aiProxy.geminiTarget` 의 `isPlayStoreApp` → 세션 길만).
+  미리보기 빌드는 true 그대로 — 미리보기 AI 는 패널의 Gemini 키로 직접 부르고(`preview.ts` 머리말), 화면 시험(`in-app-review.spec.ts` 등)도 미리보기에 가짜 키를 넣는다. Tu tu 는 미리보기에서도 뺐다(미리보기 AI 를 포기).
+  번들 검색(2026-12-07): GitHub Pages 빌드 3 · 미리보기 3 · `VITE_STORE_BUNDLE=1` 빌드 0.
+- **kata-public → Cloud Run 에 언제나 `store: false`**: Gemini 가 요청·응답을 로그로 남기지 않게 하는 요청 본문 최상위 필드(https://ai.google.dev/api/generate-content , https://ai.google.dev/gemini-api/docs/logs-datasets).
+  앱 경로(`sanitizeAiBody` — 허용 목록이라 앱이 보낸 store 는 이미 버려지고 서버가 false 를 붙임)와 오늘의 카드 경로(`cardCallProxy` — 글·검수·그림·그림 확인 모두) 두 곳.
+  **배포 전 확인 필요**: Kata kata 가 쓰는 서울 Cloud Run `kata-ai` 의 원본 코드는 어느 저장소에도 없다(HQ `decisions/2026-12-06-naruve-ai-relay.md` 기각안). 그 중계가 본문을 그대로 v1beta 로 넘기는지 모르는 채
+  배포하면, 중계가 모르는 칸을 거르지 않는 Vertex·옛 API 로 보낼 경우 모든 AI 호출이 400 이 될 수 있다. 확인 순서는 W2 보고서(`_board/orders/kata-kata/20261207-2315-W2-묶음.report.md`).
