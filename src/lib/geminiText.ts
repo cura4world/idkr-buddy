@@ -6,14 +6,18 @@
 // 순환 참조를 피하기 위해 API 키는 localStorage 에서 직접 읽습니다.
 
 import { geminiTarget, handleQuotaResponse, lastQuotaCode, newRequestId, publicProxyError, AiKind } from "@/lib/aiProxy";
-const KEY_STORAGE = "geminiApiKey";
+// 스토어 앱 전용 번들(__GEMINI_KEY_STORE__ = false)에는 키를 읽는 코드가 들어가지 않습니다(gemini.ts 와 같음, 2026-12-07 W2).
+const KEY_STORAGE = __GEMINI_KEY_STORE__ ? "geminiApiKey" : "";
 
 function readApiKey(): string {
-  try {
-    return localStorage.getItem(KEY_STORAGE)?.trim() || "";
-  } catch {
-    return "";
+  if (__GEMINI_KEY_STORE__) {
+    try {
+      return localStorage.getItem(KEY_STORAGE)?.trim() || "";
+    } catch {
+      return "";
+    }
   }
+  return "";
 }
 
 // 텍스트 모델 후보 (순서대로 시도, 503 등으로 계속 실패하면 다음 후보로 강등).
