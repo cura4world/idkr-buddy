@@ -271,7 +271,8 @@ test("AI 대리 호출: 허용 목록 밖의 칸은 버리고, 너무 긴 글은
   const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: dirty });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const sent = JSON.parse(calls.find((c) => c.url === PROXY).init.body);
-  assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig"]);
+  assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig", "store"]);
+  assert.equal(sent.store, false);
   assert.deepEqual(sent.contents, [{ role: "user", parts: [{ text: "hi" }] }]);
   assert.deepEqual(sent.generationConfig, { responseMimeType: "application/json", maxOutputTokens: 8192, candidateCount: 1 });
 
@@ -1948,6 +1949,42 @@ test("오늘의 카드: 확인에서 고친 판을 쓰고, '~요' 체는 내보�
   const bad = await call(env, "POST", "/admin/card/generate", Object.assign({ body: { date: "2026-11-19" } }, ADMIN));
   assert.equal(bad.status, 502);
   assert.equal(env.PUBLIC_KV.m.has("card:v1:2026-11-19"), false);
+  resetWorld();
+});
+
+test("store:false(2026-12-07 W2): 앱 AI 호출(글·음성)과 오늘의 카드(글·확인·그림) 모두 Cloud Run 에 언제나 store:false, 앱이 보낸 store 는 무시", async () => {
+  // 앱 경로 — 앱이 store:true·문자열·없음 어느 쪽을 보내도 서버가 보내는 값은 false 하나
+  __resetCachesForTest();
+  calls.length = 0;
+  proxyStatus = 200;
+  const env = makeEnv();
+  const t = await login(env);
+  const path = (m) => "/ai/gemini/" + m + ":generateContent";
+  const appBodies = [
+    Object.assign(textBody(), { store: true }),
+    Object.assign(textBody(), { store: "yes" }),
+    textBody(),
+  ];
+  for (const b of appBodies) {
+    assert.equal((await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: b })).status, 200);
+  }
+  assert.equal((await call(env, "POST", path("gemini-3.8-flash-lite-tts"), { token: t, body: Object.assign({}, ttsBody, { store: true }), headers: { "x-kata-kind": "word-audio" } })).status, 200);
+  const appSent = calls.filter((c) => c.url === PROXY).map((c) => JSON.parse(c.init.body));
+  assert.equal(appSent.length, 4);
+  for (const s of appSent) assert.equal(s.store, false);
+
+  // 오늘의 카드 경로(cardCallProxy) — 글 만들기·검수·그림·그림 확인 요청 전부
+  resetWorld();
+  const env2 = makeEnv();
+  const bodies = [];
+  const seen = cardWorld();
+  const inner = proxyHook;
+  proxyHook = async (init) => { bodies.push(JSON.parse(String(init.body || "{}"))); return inner(init); };
+  const r = await call(env2, "POST", "/admin/card/generate", Object.assign({ body: { date: "2026-11-21" } }, ADMIN));
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(seen.gen >= 1 && seen.review >= 1 && seen.image >= 1);
+  assert.ok(bodies.length >= 4, "카드 요청 수 " + bodies.length);
+  for (const b of bodies) assert.equal(b.store, false);
   resetWorld();
 });
 
