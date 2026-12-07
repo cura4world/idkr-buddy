@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { getCategories, getWords, getWordsByCategory, takePurgedFailedWords } from "@/lib/store";
 import { getBook } from "@/lib/bible";
 import {

@@ -2,7 +2,7 @@
 // 설교문 목록 (/sermon). 폰에 저장된 것을 먼저 그리고, 설정이 있으면 조용히 서버와 맞춥니다.
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ArrowLeft, RefreshCw, ChevronRight, Maximize2, Minimize2, Trash2 } from "lucide-react";
 import { useWideMode } from "@/lib/wideMode";

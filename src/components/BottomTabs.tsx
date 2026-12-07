@@ -15,7 +15,7 @@
 // --kata-tabbar-h 로도 알려 줍니다(스크롤 없는 한 화면을 만들 때 씁니다).
 
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { isStoreApp } from "@/lib/platform";
 import { getSession, onSessionChange, PublicSession } from "@/lib/account";
 import { getMyMedaliId, isValidMedaliId } from "@/lib/medaliSync";

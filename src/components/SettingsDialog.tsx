@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { getGeminiApiKey, setGeminiApiKey, memberKeyInGeminiProblem } from "@/lib/gemini";
 import { getClaudeApiKey, setClaudeApiKey } from "@/lib/claude";
 import { exportPersonalWordsToCSV, getPrivateFolderName, setPrivateFolderName } from "@/lib/store";

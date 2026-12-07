@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { getCategories, getWordCount, Category } from "@/lib/store";
 import CategoryCard from "@/components/CategoryCard";

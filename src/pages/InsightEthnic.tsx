@@ -4,7 +4,7 @@
 // (자바 40.22 · 말레이 2.27 · 다약 1.27 은 2026-11-14 에 표 값으로 맞춤 — 예전 값 40.1 · 3.7 · 1.4 는 연구자 재분류 값).
 
 import { useState, useEffect, useRef, ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { ArrowLeft, Users, ChevronDown, ChevronUp } from "lucide-react";

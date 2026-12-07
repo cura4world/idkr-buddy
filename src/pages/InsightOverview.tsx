@@ -2,7 +2,7 @@
 // 인도네시아 개관 — 고정 콘텐츠 (2025~2026 기준 최신 수치)
 
 import { useState, useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { ArrowLeft, Globe, ChevronDown, ChevronUp } from "lucide-react";

@@ -8,7 +8,7 @@
 // 인터넷이 없으면 이 기기에 둔 카드만(분야 정보가 없어 분야 단추는 숨김).
 
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
 import { goBackOr } from "@/lib/nav";
 import DailyCardImage from "@/components/DailyCardImage";

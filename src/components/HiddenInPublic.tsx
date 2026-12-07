@@ -10,7 +10,7 @@
 //   need="admin"        — 관리자에게만 열림 (설교·회원 관리 — 관리자판 홈에서도 설교는 관리자만)
 // 등급은 plan.ts 로만 판단합니다(미리보기 APK 는 미리보기 패널의 등급).
 
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { isStoreApp } from "@/lib/platform";
 import { usePlan } from "@/lib/plan";
 

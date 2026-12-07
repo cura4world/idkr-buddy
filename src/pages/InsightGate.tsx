@@ -4,7 +4,7 @@
 // 공용 안내 창이 뜹니다(2026-11-23 맛보기·D3. 예전에는 곧바로 구독 화면으로 보냈음).
 // 판단은 plan.ts 하나로만 합니다 — 관리자판·회원판은 getTier() 가 "admin" 이라 늘 통과합니다.
 
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { usePlan } from "@/lib/plan";
 
 const InsightGate = ({ children }: { children: React.ReactElement }) => {

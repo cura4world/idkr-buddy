@@ -5,7 +5,7 @@
 // (한 마디 듣기만 공용 음성 — 단어 발음과 같은 "say:" 키라 word-audio 로 셉니다).
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { ArrowLeft, BookOpen, ChevronRight, Loader2, Pause, Volume2 } from "lucide-react";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";

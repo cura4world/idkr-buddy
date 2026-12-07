@@ -48,7 +48,7 @@ import {
   speakWord,
   stopSpeak,
 } from "@/components/game/GameKit";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { CircleHelp } from "lucide-react";
 import AppSheet, { SHEET } from "@/components/sheet/AppSheet";

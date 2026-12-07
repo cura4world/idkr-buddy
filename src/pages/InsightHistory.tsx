@@ -3,7 +3,7 @@
 // 고정 콘텐츠, 전체 한국어.
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import { ReadingTracker } from "@/lib/readingTimer";
 import { ArrowLeft, ChevronDown, ChevronUp, Hourglass, Landmark } from "lucide-react";

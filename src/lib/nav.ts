@@ -1,7 +1,7 @@
 // 화면 이동 공통 헬퍼.
 // 뒤로가기 화살표가 "직전 화면"으로 한 단계만 가도록 맞추기 위한 것입니다.
 
-import type { NavigateFunction } from "react-router-dom";
+import type { NavigateFunction } from "react-router";
 
 const MY_WORDBOOK_ID = "my-wordbook";
 

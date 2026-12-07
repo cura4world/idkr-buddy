@@ -5,7 +5,7 @@
 //
 // 설정 화면에서 쓰는 진입 행: export const PhotoCreditsLink
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import { goBackOr } from "@/lib/nav";
 import { usePlan } from "@/lib/plan";

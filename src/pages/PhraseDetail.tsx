@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useLocation, useSearchParams, Navigate } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams, Navigate } from "react-router";
 import { ArrowLeft, Volume1, Loader2, RotateCcw, Bookmark } from "lucide-react";
 import { toast } from "sonner";
 import { goBackOr } from "@/lib/nav";

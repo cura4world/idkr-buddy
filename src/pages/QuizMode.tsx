@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useNavigate, useLocation, Navigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Navigate } from "react-router";
 import { getCategories, getWordsByCategory, Word } from "@/lib/store";
 import { goBackOr, wordbookFallback } from "@/lib/nav";
 import { ArrowLeft, RotateCcw, Shuffle, Volume2, VolumeX } from "lucide-react";

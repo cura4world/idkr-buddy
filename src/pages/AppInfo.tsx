@@ -8,7 +8,7 @@
 //   - Google Play AI 생성 콘텐츠 정책의 요건은 "앱 안에서 신고할 수 있게" — 결과 옆 신고 단추(AiReportButton)는 그대로 둡니다.
 // 사진 출처(PhotoCredits)도 여기로 모았습니다.
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { goBackOr } from "@/lib/nav";
 import { storeAppVersion, webBuildLabel, PRIVACY_URL, TERMS_URL, BUSINESS_INFO_URL } from "@/lib/platform";

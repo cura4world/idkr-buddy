@@ -9,7 +9,7 @@
 // 마지막 읽던 위치는 localStorage("bible-last-pos"), 보기 방식은 "bible-view-mode".
 
 import { useState, useEffect, useRef, Fragment } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { goBackOr } from "@/lib/nav";
 import {
   ArrowLeft, ChevronLeft, ChevronRight, ChevronDown,

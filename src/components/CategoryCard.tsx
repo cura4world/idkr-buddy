@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { Category, getWordCount } from "@/lib/store";
 import { bookNumberText, bookTitle } from "@/lib/wordbookGroups";
 import { CategoryTile } from "@/components/CategoryIcon";

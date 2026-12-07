@@ -10,7 +10,7 @@
 // 조건을 못 채우면 null을 반환하므로 헤더 레이아웃에 아무 영향이 없습니다.
 
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { medaliEngine, listRounds, dateKey } from "@/lib/medali";
 import { useMedaliPopoverOpen } from "@/components/MedaliPopover";
 

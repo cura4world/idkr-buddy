@@ -10,7 +10,7 @@
 // 문구는 src/lib/plusCopy.ts, 등급은 src/lib/plan.ts.
 
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { goBackOr } from "@/lib/nav";

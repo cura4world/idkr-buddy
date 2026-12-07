@@ -6,7 +6,7 @@
 // 공개판 무료: 기본 회화집은 Plus 기능이라 구독 화면으로 보냅니다. 직접 만든 회화집은 계속 읽힙니다.
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router";
 import { ArrowLeft, Play, Pause, Loader2, Volume1, Maximize2, Minimize2 } from "lucide-react";
 import { useWideMode } from "@/lib/wideMode";
 import { toast } from "sonner";

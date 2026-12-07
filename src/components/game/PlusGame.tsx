@@ -4,7 +4,7 @@
 // 오늘의 단어 퍼즐은 무료에게도 열려 있으므로 감싸지 않습니다.
 // 관리자판·회원판은 getTier() 가 "admin" 이라 언제나 그대로 보입니다.
 
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { usePlan } from "@/lib/plan";
 
 const PlusGame = ({ children }: { children: React.ReactElement }) => {
