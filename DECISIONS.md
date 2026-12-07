@@ -1052,3 +1052,6 @@ Arga 가 2026-11-14 밤에 콘솔에서 끝낸 것을 사실 그대로 적는다
   앱 경로(`sanitizeAiBody` — 허용 목록이라 앱이 보낸 store 는 이미 버려지고 서버가 false 를 붙임)와 오늘의 카드 경로(`cardCallProxy` — 글·검수·그림·그림 확인 모두) 두 곳.
   **배포 전 확인 필요**: Kata kata 가 쓰는 서울 Cloud Run `kata-ai` 의 원본 코드는 어느 저장소에도 없다(HQ `decisions/2026-12-06-naruve-ai-relay.md` 기각안). 그 중계가 본문을 그대로 v1beta 로 넘기는지 모르는 채
   배포하면, 중계가 모르는 칸을 거르지 않는 Vertex·옛 API 로 보낼 경우 모든 AI 호출이 400 이 될 수 있다. 확인 순서는 W2 보고서(`_board/orders/kata-kata/20261207-2315-W2-묶음.report.md`).
+- **반영 (2026-12-07 23:50 Arga "모두 동의")**: 웹 부분을 main(Pages #888, 화면 `12.07-888`)·release/public(미리보기 #153·E2E #84)에 올렸다. **미리보기 빌드는 Gemini 키 코드를 남긴다**(Arga 결정 — 미리보기 AI 시험용).
+  **store:false 는 kata-public 실서버에 배포하지 않는다** — Kata kata 가 새 중계(naruve-ai-relay)로 옮길 때 함께 한다(자비스에 올림). 그때까지 저장소 코드와 실서버가 다르다.
+  이 장(35장)은 release/public 으로 cherry-pick 할 때 충돌해 빠졌다 — main 에만 있다.
