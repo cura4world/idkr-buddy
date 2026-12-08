@@ -1055,3 +1055,19 @@ Arga 가 2026-11-14 밤에 콘솔에서 끝낸 것을 사실 그대로 적는다
 - **반영 (2026-12-07 23:50 Arga "모두 동의")**: 웹 부분을 main(Pages #888, 화면 `12.07-888`)·release/public(미리보기 #153·E2E #84)에 올렸다. **미리보기 빌드는 Gemini 키 코드를 남긴다**(Arga 결정 — 미리보기 AI 시험용).
   **store:false 는 kata-public 실서버에 배포하지 않는다** — Kata kata 가 새 중계(naruve-ai-relay)로 옮길 때 함께 한다(자비스에 올림). 그때까지 저장소 코드와 실서버가 다르다.
   이 장(35장)은 release/public 으로 cherry-pick 할 때 충돌해 빠졌다 — main 에만 있다.
+
+## 36. AI 쪽 401·403 이 사용자를 로그아웃시키지 않게 · store:false 는 Worker 스위치로 (2026-12-08, Arga 승인 11:15 "지금 바로 해결하자", 지시서 `_board/orders/kata-kata/20261208-1120-AI-로그아웃-수정.md`)
+
+- **문제**: kata-public 이 중계(Gemini)의 실패 상태를 그대로 넘기고, 앱 `aiProxy.ts publicProxyError` 는 공개판 서버의 401 이면 기기 세션을 지운다.
+  키·결제 문제로 Gemini 가 401·403 을 주면 **모든 스토어 앱 사용자가 로그아웃**된다(출시 때부터 있던 동작, Tu tu 가 찾음).
+- **Worker**: `handleAi` 의 실패 경로에서 중계가 401·403 이면 본문을 버리고 **404 + `{"error":"ai_upstream_auth","upstreamStatus":401|403}`**(Tu tu 5c546b08, 그쪽 41장과 같음).
+  404 는 앱이 "다음 모델"로 읽는 유일한 상태(글 MODEL_NOT_FOUND → 다음 후보, 소리 3.8 → 3.1). 잡은 칸은 예전처럼 돌려받음. 그 밖의 실패(400·429·5xx)·서버 자신의 401(requireAuth)은 그대로.
+  오늘의 카드(`cardCallProxy`)는 사용자 세션과 무관해 그대로.
+- **앱**: 세션을 지우는 것은 여전히 공개판 서버의 401 뿐(코드 그대로). `aiErrors.ts` 공개판 "지금은 사용할 수 없습니다" 목록에 `MODEL_NOT_FOUND`·`REQUEST_FAILED_404`(Tu tu f8ee4c78, 그쪽 42장) —
+  키 문제로 모든 모델이 404 로 끝나면 이 문장. 후보는 글 3개·소리 2개를 한 번씩만 부르고 끝남(끝없이 돌지 않음). 관리자판·회원판(공개판 아님·회원키 경로)은 바뀌는 것 없음.
+- **store:false 는 Worker 변수 `GEMINI_STORE_FALSE` 가 "1" 일 때만**(기본 꺼짐, wrangler.toml 에 넣지 않음). 35장의 "언제나 store:false" 코드를 바꿨다 —
+  서울 kata-ai 가 이 칸을 받는지 모르는 채 실서버에 나가면 모든 AI 가 400 이 될 수 있어서. **새 중계(naruve-ai-relay)로 옮길 때 이 변수를 켠다**(HQ: Tu tu 중계가 1~2주 문제없이 돈 뒤).
+  꺼져 있으면 중계로 보내는 본문은 11-25 실서버 코드와 같다.
+- **kata-sermon**(회원판 Worker, 고치지 않음): AI 상태를 그대로 넘기지만 앱의 회원키 경로는 AI 401 에 회원키를 지우지 않음(끊김 판정은 `/member/me` 만) → 오류 문구만 나오고 로그아웃 무늬는 없음.
+- 반영: main `35f11146`(Pages #890, 화면 12.08-890) · Worker 배포 `14d3076f` → **`a4e0e9ff`**(2026-12-08 11:32 KST, 변수 7개 그대로) · release/public `6023058a`(미리보기 #154 · E2E #85).
+  되돌리기: `npx wrangler rollback 14d3076f-2f64-426e-9c31-2cc57be4767a`(서버) — 앱 변경은 문구 목록뿐이라 서버만 되돌려도 예전 동작.
