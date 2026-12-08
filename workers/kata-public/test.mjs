@@ -2333,3 +2333,149 @@ test("카드 주제: 시기 날의 글 만들기 프롬프트에 시기 문맥·
   assert.equal(seen.gen, 1);
   resetWorld();
 });
+
+// ── AI 쪽 인증 거절 운영 알림 (2026-12-08, DECISIONS 37장) ─────────────
+// KV 쓰기를 세는 저장소 + console.error 를 모으는 장치
+function countingKV() {
+  const kv = makeKV();
+  kv.puts = [];
+  const put = kv.put.bind(kv);
+  kv.put = async (k, v, o) => { kv.puts.push({ k, o }); return put(k, v, o); };
+  return kv;
+}
+async function withErrorLog(fn) {
+  const lines = [];
+  const saved = console.error;
+  console.error = (...a) => { lines.push(a.map(String).join(" ")); };
+  try { await fn(); } finally { console.error = saved; }
+  return lines;
+}
+const aiAuthPuts = (kv) => kv.puts.filter((p) => p.k === "tg:aiauth");
+
+test("인증 거절 알림: 첫 거절 → 텔레그램 1통·KV 쓰기 1번(TTL 1시간), 한 시간 안 두 번째 → 0·0, 한 시간 뒤 → 다시 1통", async () => {
+  resetWorld();
+  tgStatus = 200;
+  const kv = countingKV();
+  const env = makeEnv(Object.assign({ PUBLIC_KV: kv }, TG));
+  const t = await login(env);
+  const path = (m) => "/ai/gemini/" + m + ":generateContent";
+  proxyStatus = 403;
+  const lines = await withErrorLog(async () => {
+    const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() });
+    assert.equal(r.status, 404);
+    assert.deepEqual(r.data, { error: "ai_upstream_auth", upstreamStatus: 403 });
+  });
+  assert.equal(tgCalls().length, 1);
+  assert.equal(aiAuthPuts(kv).length, 1);
+  assert.deepEqual(aiAuthPuts(kv)[0].o, { expirationTtl: 3600 });
+  const text = tgTexts()[0];
+  assert.ok(text.startsWith("Kata kata: AI 쪽(중계 또는 Gemini) 인증 거절 — 상태 403"), text);
+  assert.ok(text.indexOf("기능: text · 모델: gemini-3.1-flash-lite") >= 0, text);
+  assert.ok(text.indexOf("(한국 시각)") >= 0, text);
+  assert.ok(text.indexOf("Gemini 401") < 0 && text.indexOf("Gemini 403") < 0, "Gemini 로 단정하지 않음");
+  assert.equal(lines.filter((l) => l.indexOf("AI_UPSTREAM_AUTH") >= 0).length, 1);
+
+  // 한 시간 안 두 번째(다른 기능·상태) → 로그만, 알림 0·KV 쓰기 0
+  proxyStatus = 401;
+  const lines2 = await withErrorLog(async () => {
+    const s = await call(env, "POST", path("gemini-3.8-flash-lite-tts"), { token: t, body: ttsBody, headers: { "x-kata-kind": "word-audio" } });
+    assert.equal(s.status, 404);
+  });
+  assert.equal(tgCalls().length, 1);
+  assert.equal(aiAuthPuts(kv).length, 1);
+  assert.equal(lines2.filter((l) => l.indexOf("AI_UPSTREAM_AUTH") >= 0 && l.indexOf("upstreamStatus=401") >= 0 && l.indexOf("kind=word-audio") >= 0).length, 1);
+
+  // 다른 isolate(메모리 시각 없음)여도 KV 의 보낸 시각으로 거름 → 0·0
+  __resetCachesForTest();
+  await withErrorLog(() => call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() }));
+  assert.equal(tgCalls().length, 1);
+  assert.equal(aiAuthPuts(kv).length, 1);
+
+  // 한 시간이 지나면 다시 한 통
+  clockOffset += 61 * MIN;
+  __resetCachesForTest();
+  const t2 = await login(env);
+  await withErrorLog(() => call(env, "POST", path("gemini-3.1-flash-lite"), { token: t2, body: textBody() }));
+  assert.equal(tgCalls().length, 2);
+  assert.equal(aiAuthPuts(kv).length, 2);
+  resetWorld();
+});
+
+test("인증 거절 알림: 텔레그램 비밀값 없음 → 알림 0·KV 쓰기 0·응답 그대로 / 보내기 실패 → KV 쓰기 0·응답 그대로", async () => {
+  resetWorld();
+  const path = (m) => "/ai/gemini/" + m + ":generateContent";
+  for (const extra of [{}, { TELEGRAM_BOT_TOKEN: "123:abc" }]) {
+    __resetCachesForTest();
+    calls.length = 0;
+    const kv = countingKV();
+    const env = makeEnv(Object.assign({ PUBLIC_KV: kv }, extra));
+    const t = await login(env);
+    proxyStatus = 403;
+    const lines = await withErrorLog(async () => {
+      const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() });
+      assert.equal(r.status, 404);
+      assert.deepEqual(r.data, { error: "ai_upstream_auth", upstreamStatus: 403 });
+    });
+    assert.equal(tgCalls().length, 0);
+    assert.equal(aiAuthPuts(kv).length, 0);
+    assert.equal(lines.filter((l) => l.indexOf("AI_UPSTREAM_AUTH") >= 0).length, 1, "로그 한 줄은 비밀값과 상관없이 남음");
+  }
+  // 텔레그램이 실패하면 KV 에 쓰지 않음(다음에 다시 시도), 앱 응답은 그대로
+  for (const st of [500, 0]) {
+    __resetCachesForTest();
+    calls.length = 0;
+    tgStatus = st;
+    const kv = countingKV();
+    const env = makeEnv(Object.assign({ PUBLIC_KV: kv }, TG));
+    const t = await login(env);
+    proxyStatus = 401;
+    await withErrorLog(async () => {
+      const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() });
+      assert.equal(r.status, 404);
+    });
+    assert.equal(tgCalls().length, 1);
+    assert.equal(aiAuthPuts(kv).length, 0);
+  }
+  tgStatus = 200;
+  resetWorld();
+});
+
+test("인증 거절 알림: 로그 한 줄에 본문·키·토큰·계정이 없음 · 정상(200)과 다른 실패(400·404·429·500·503)·서버 401 에는 로그·알림 없음", async () => {
+  resetWorld();
+  tgStatus = 200;
+  const kv = countingKV();
+  const env = makeEnv(Object.assign({ PUBLIC_KV: kv }, TG));
+  const t = await login(env);
+  const path = (m) => "/ai/gemini/" + m + ":generateContent";
+  const secretText = "rahasia-kalimat-pengguna-777";
+  proxyStatus = 403;
+  const lines = await withErrorLog(() => call(env, "POST", path("gemini-3.1-flash-lite"), {
+    token: t, body: { contents: [{ role: "user", parts: [{ text: secretText }] }], generationConfig: {} },
+  }));
+  const line = lines.find((l) => l.indexOf("AI_UPSTREAM_AUTH") >= 0);
+  assert.ok(line, "로그 한 줄");
+  assert.ok(new RegExp("^\\[kata-public\\] AI_UPSTREAM_AUTH error=ai_upstream_auth upstreamStatus=403 kind=text model=gemini-3\\.1-flash-lite at=\\d{4}-\\d\\d-\\d\\dT[0-9:.]+Z$").test(line), line);
+  for (const bad of [secretText, t, "proxy-secret", "123:abc", "777", "u-", "@"]) {
+    assert.ok(line.indexOf(bad) < 0, "로그에 " + bad);
+  }
+  assert.ok(tgTexts()[0].indexOf(secretText) < 0 && tgTexts()[0].indexOf(t) < 0);
+
+  // 정상·다른 실패·서버 자신의 401 → 로그·알림 없음(창이 끝난 뒤에도)
+  clockOffset += 61 * MIN;
+  __resetCachesForTest();
+  calls.length = 0;
+  const t2 = await login(env);
+  const before = aiAuthPuts(kv).length;
+  const quiet = await withErrorLog(async () => {
+    for (const st of [200, 400, 404, 429, 500, 503]) {
+      proxyStatus = st;
+      await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t2, body: textBody() });
+    }
+    proxyStatus = 200;
+    assert.equal((await call(env, "POST", path("gemini-3.1-flash-lite"), { body: textBody() })).status, 401);
+  });
+  assert.equal(quiet.filter((l) => l.indexOf("AI_UPSTREAM_AUTH") >= 0).length, 0);
+  assert.equal(tgCalls().length, 0);
+  assert.equal(aiAuthPuts(kv).length, before);
+  resetWorld();
+});
