@@ -1454,9 +1454,18 @@ function sanitizeAiBody(kind, body, maxCharsOverride) {
     outGc.maxOutputTokens = Math.min(Math.max(want, 1), MAX_TEXT_OUTPUT_TOKENS);
     outGc.candidateCount = 1;
   }
-  // store: false — Gemini 가 이 요청·응답을 로그로 남기지 않게 합니다(요청 본문 최상위 필드, 2026-12-07 W2).
-  // 앱이 무엇을 보내도 받지 않고 이 서버가 언제나 false 를 붙입니다(위 허용 목록이라 앱의 store 는 이미 버려짐).
-  return { contents, generationConfig: outGc, store: false };
+  // 앱이 보낸 store 는 위 허용 목록이라 이미 버려집니다. store:false 는 스위치가 켜졌을 때 handleAi 가 붙입니다(withStoreFlag).
+  return { contents, generationConfig: outGc };
+}
+
+/**
+ * store: false — Gemini 가 이 요청·응답을 로그로 남기지 않게 하는 요청 본문 최상위 필드(2026-12-07 W2).
+ * Worker 변수 GEMINI_STORE_FALSE 가 "1" 일 때만 붙입니다(기본 꺼짐, wrangler.toml 에 두지 않음).
+ * 지금 중계(서울 kata-ai)가 이 칸을 받는지 확인하지 못해, 켠 채 배포하면 모든 AI 호출이 400 이 될 수 있습니다.
+ * 새 중계(naruve-ai-relay)로 옮길 때 켭니다(2026-12-08, DECISIONS 36장).
+ */
+function withStoreFlag(env, body) {
+  return String((env && env.GEMINI_STORE_FALSE) || "").trim() === "1" ? Object.assign({}, body, { store: false }) : body;
 }
 
 async function handleAi(request, env, model, ctx) {
@@ -1471,7 +1480,7 @@ async function handleAi(request, env, model, ctx) {
   const rawUnit = String(request.headers.get("x-kata-unit") || "");
   const unit = kind === "longread" && UNIT_RE.test(rawUnit) ? rawUnit : "";
 
-  const body = sanitizeAiBody(spec.mode, await readJsonBody(request, MAX_BODY_BYTES), spec.maxChars);
+  const body = withStoreFlag(env, sanitizeAiBody(spec.mode, await readJsonBody(request, MAX_BODY_BYTES), spec.maxChars));
   if (!env.AI_PROXY_URL || !env.PROXY_SECRET) throw new HttpError(500, "NOT_CONFIGURED");
 
   // 한 번의 누름을 가리키는 번호(앱이 붙임). 모양이 이상하면 없는 것으로 봅니다(호출마다 셈).
@@ -1520,6 +1529,16 @@ async function handleAi(request, env, model, ctx) {
   // 실패 응답은 상태 그대로 돌려줘야 앱의 폴백(3.8 → 3.1)이 동작합니다. 잡아 둔 칸은 돌려줍니다.
   if (!res.ok) {
     await refundAll();
+    // 예외: AI 쪽(Gemini·중계)의 401·403. 앱(aiProxy.ts publicProxyError)은 401 이면 기기 세션을 지워 로그인 화면으로 보내고,
+    // 403 이면 다음 모델로 넘어가지 않습니다. 키·결제 문제로 Gemini 가 401·403 을 주면 모든 사용자가 로그아웃되므로,
+    // 이 둘은 앱이 "다음 모델"로 다루는 404 로 바꿔 넘깁니다(geminiText: MODEL_NOT_FOUND → 다음 후보, tts: 3.8 → 3.1).
+    // 앱이 받는 401 은 이 서버 자신의 세션 판정(requireAuth)일 때뿐입니다. 본문에는 종류와 원래 상태만 둡니다(Gemini 본문·키·요청 내용 없음).
+    // Tu tu 와 같은 방식(tutu 5c546b08, 그쪽 DECISIONS 41장). 2026-12-08, DECISIONS 36장.
+    if (res.status === 401 || res.status === 403) {
+      try { await res.body?.cancel(); } catch (e) {}
+      headers["content-type"] = "application/json";
+      return new Response(JSON.stringify({ error: "ai_upstream_auth", upstreamStatus: res.status }), { status: 404, headers });
+    }
     return new Response(res.body, { status: res.status, headers });
   }
   // 여기부터는 AI 쪽이 답을 만든 것이라(비용이 든 것으로 봄) 전체 하루 칸은 돌려주지 않습니다. 계정 칸만 돌려줍니다.
@@ -2169,8 +2188,8 @@ async function cardCallProxy(env, model, body, ctx) {
     res = await tfetch(env.AI_PROXY_URL, {
       method: "POST",
       headers: { "content-type": "application/json", "x-kata-proxy": env.PROXY_SECRET, "x-kata-model": model },
-      // store: false 는 언제나 이 서버가 붙입니다(sanitizeAiBody 와 같음, 2026-12-07 W2).
-      body: JSON.stringify(Object.assign({}, body, { store: false })),
+      // store: false 는 스위치(GEMINI_STORE_FALSE="1")가 켜졌을 때만 붙습니다(handleAi 와 같음, withStoreFlag).
+      body: JSON.stringify(withStoreFlag(env, body)),
     }, AI_TIMEOUT_MS);
   } catch (e) {
     await refundBudget(env, budget);
