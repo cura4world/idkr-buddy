@@ -1071,3 +1071,15 @@ Arga 가 2026-11-14 밤에 콘솔에서 끝낸 것을 사실 그대로 적는다
 - **kata-sermon**(회원판 Worker, 고치지 않음): AI 상태를 그대로 넘기지만 앱의 회원키 경로는 AI 401 에 회원키를 지우지 않음(끊김 판정은 `/member/me` 만) → 오류 문구만 나오고 로그아웃 무늬는 없음.
 - 반영: main `35f11146`(Pages #890, 화면 12.08-890) · Worker 배포 `14d3076f` → **`a4e0e9ff`**(2026-12-08 11:32 KST, 변수 7개 그대로) · release/public `6023058a`(미리보기 #154 · E2E #85).
   되돌리기: `npx wrangler rollback 14d3076f-2f64-426e-9c31-2cc57be4767a`(서버) — 앱 변경은 문구 목록뿐이라 서버만 되돌려도 예전 동작.
+
+## 37. AI 쪽 인증 거절 운영 알림 (2026-12-08, Arga 승인 11:27 "그렇게 진행해줘", 지시서 `_board/orders/kata-kata/20261208-1130-AI-인증거절-알림.md`)
+
+- 까닭: 36장 뒤로 키·결제 문제가 나도 사용자에게는 "사용할 수 없습니다"만 보여 운영자가 모른다.
+- `handleAi` 가 `ai_upstream_auth` 를 돌려줄 때 `noteUpstreamAuth`(뒤에서, `ctx.waitUntil`):
+  ① `console.error` 한 줄 `[kata-public] AI_UPSTREAM_AUTH error=ai_upstream_auth upstreamStatus=401|403 kind=… model=… at=<UTC>` — 본문·키·세션·계정·입력 없음.
+  ② 텔레그램(기존 `tgSend`, 비밀값 없으면 건너뜀) **한 시간에 한 통**: "Kata kata: AI 쪽(중계 또는 Gemini) 인증 거절 — 상태 …" + 기능·모델·한국 시각.
+  **"Gemini 401" 로 단정하지 않는다** — 지금 중계(kata-ai)는 자기 비밀값 거절과 Gemini 키 거절을 Worker 가 구분 못 하게 준다.
+  ③ 같은 isolate 는 메모리 시각으로 먼저 거르고, KV `tg:aiauth` 는 **실제로 보냈을 때만** 한 번 씀(TTL 1시간). 보내기 실패면 KV 안 쓰고 5분 뒤 다시 시도. Tu tu abd12146(그쪽 44장)과 같은 방식.
+- 옛 화면(배포 전 a8d4258f 빌드)이 404 ai_upstream_auth 를 받으면: 로그아웃 없음, 모델 3개 한 번씩, 사전에 "검색하지 못했습니다. 잠시 뒤 다시 시도하세요."(Playwright 확인).
+- 반영: main `0f005dab`(Pages #892, 화면 변경 없음) · Worker `a4e0e9ff` → **`b796f024`**(12:06 KST, store 스위치 꺼짐 유지) · release/public `1bf795d2`.
+- 실제 텔레그램 도착 시험은 하지 않음 — 시험용 관리자 경로가 없고, 로컬 `wrangler dev` 에는 텔레그램 비밀값이 없음(실서버에서 거절을 만들지 않는다는 지시). 다음에 필요하면 관리자 시험 경로를 따로 정해서.
