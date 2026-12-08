@@ -986,6 +986,48 @@ function kstStamp(ms) {
   return new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ") + " (한국 시각)";
 }
 
+// ── AI 쪽 인증 거절(ai_upstream_auth) 운영 알림 (2026-12-08, DECISIONS 37장) ─────────────
+// 중계가 401·403 을 주면 앱에는 "지금은 사용할 수 없습니다"만 보이므로(36장) 운영자가 알게 합니다.
+//   로그: 일어날 때마다 한 줄 — [kata-public] AI_UPSTREAM_AUTH error=ai_upstream_auth upstreamStatus=403 kind=… model=… at=<UTC ISO>
+//   텔레그램: 신고 알림과 같은 통로(tgSend), 한 시간에 한 통. 그사이 같은 오류는 로그에만.
+// "Gemini 401" 로 단정하지 않습니다 — 지금 중계(서울 kata-ai)는 자기 비밀값 거절과 Gemini 키 거절을 같은 401·403 으로 줄 수 있어 Worker 가 구분 못 함.
+// 담는 값은 오류 종류·상태·기능 종류·모델 이름·시각뿐(기능·모델은 허용 목록을 통과한 값). 본문·키·세션·계정 번호·사용자 입력 없음.
+// 폭주 막기: 키가 죽으면 모든 AI 호출이 이 길로 오므로 같은 isolate 안에서는 메모리 시각으로 먼저 거르고(KV 읽기도 안 함),
+// KV 에는 텔레그램을 실제로 보낸 때만 한 번 씁니다(TTL 1시간) — 하루 KV 쓰기 한도를 사용량 카운터와 나눠 쓰기 때문.
+// Tu tu 와 같은 방식(tutu abd12146, 그쪽 DECISIONS 44장).
+const AI_AUTH_WINDOW_MS = 60 * 60 * 1000;
+const AI_AUTH_RETRY_MS = 5 * 60 * 1000;
+const AI_AUTH_STATE_KEY = "tg:aiauth";
+const AI_AUTH_STATE_TTL_SEC = 3600;
+let aiAuthNoticeAt = 0;
+
+function aiUpstreamAuthLine(status, kind, model, nowMs) {
+  return "[kata-public] AI_UPSTREAM_AUTH error=ai_upstream_auth upstreamStatus=" + status +
+    " kind=" + kind + " model=" + model + " at=" + new Date(nowMs).toISOString();
+}
+
+/** 로그 한 줄을 남기고, 차례가 되면 텔레그램으로 한 통 알립니다. 절대 던지지 않습니다. */
+async function noteUpstreamAuth(env, status, kind, model) {
+  const now = Date.now();
+  try { console.error(aiUpstreamAuthLine(status, kind, model, now)); } catch (e) {}
+  if (!tgConfigured(env)) return;
+  if (aiAuthNoticeAt && now - aiAuthNoticeAt < AI_AUTH_WINDOW_MS) return;
+  aiAuthNoticeAt = now;
+  try {
+    const st = (await kvGetJson(env, AI_AUTH_STATE_KEY)) || {};
+    if (st.sentAt && now - st.sentAt < AI_AUTH_WINDOW_MS) { aiAuthNoticeAt = st.sentAt; return; }
+    const ok = await tgSend(env, [
+      "Kata kata: AI 쪽(중계 또는 Gemini) 인증 거절 — 상태 " + status,
+      "기능: " + kind + " · 모델: " + model,
+      "시각: " + kstStamp(now),
+      "앱에는 '지금은 사용할 수 없습니다'만 보입니다(로그인은 유지). Gemini 키·결제·중계 설정을 확인하세요.",
+      "한 시간 안의 같은 오류는 Worker 로그(AI_UPSTREAM_AUTH)에만 남습니다.",
+    ].join("\n"));
+    if (ok) await kvPutJson(env, AI_AUTH_STATE_KEY, { sentAt: now }, AI_AUTH_STATE_TTL_SEC);
+    else aiAuthNoticeAt = now - AI_AUTH_WINDOW_MS + AI_AUTH_RETRY_MS; // 못 보냈으면 5분 뒤 다시 시도
+  } catch (e) {}
+}
+
 /** 새 신고 하나를 알립니다(또는 묶음에 더합니다). 절대 던지지 않습니다. */
 async function notifyReport(env, rep) {
   if (!tgConfigured(env)) return;
@@ -1537,6 +1579,8 @@ async function handleAi(request, env, model, ctx) {
     if (res.status === 401 || res.status === 403) {
       try { await res.body?.cancel(); } catch (e) {}
       headers["content-type"] = "application/json";
+      // 운영자 알림(로그 한 줄 + 텔레그램 한 시간 한 통, 37장) — 응답을 늦추지 않게 뒤에서(ctx.waitUntil).
+      await defer(ctx, noteUpstreamAuth(env, res.status, kind, model));
       return new Response(JSON.stringify({ error: "ai_upstream_auth", upstreamStatus: res.status }), { status: 404, headers });
     }
     return new Response(res.body, { status: res.status, headers });
@@ -2787,4 +2831,5 @@ export function __cardTablesForTest() { return { events: CARD_EVENTS, seasons: C
 export function __resetCachesForTest() {
   jwksCache = null;
   playTokenCache = null;
+  aiAuthNoticeAt = 0;
 }
