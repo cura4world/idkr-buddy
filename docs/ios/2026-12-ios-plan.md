@@ -3,32 +3,40 @@
 - 지시: `20261208-1130` 다음 지시서 `20261208-2240-iOS-조사`(원 지시 자비스 `20261208-2235`). 읽기·문서만 — 코드·설정·계정·결제 작업 없음.
 - 근거 표시: **[공식]** = Apple(또는 Google) 공식 문서, 9장 출처 표 번호 `S#`. **[사례]** = 포럼·블로그(공식 근거 아님). **[추정]** = 확인 못 한 일반 지식. 모든 공식 문서 확인 날짜는 2026-12-08.
 - App Store Review Guidelines 는 "Last Updated: October 16, 2026" 판을 읽었다(S1).
+- **보완 (2026-12-09, 지시서 `20261209-0010-iOS-조사-보완`)**: 원 지시서에 나중에 더해진 질문 (마)와 "덧붙임(23:05) — 아직 확인하지 못한 것 1~8"을 채웠다. (마) = 8장 끝, 1~8 판정표 = 9-1, AI 55일 정정 = 6-3, 0장 다시 씀. 이번에 새로 읽은 공식 문서는 2026-12-09 확인(S20~S27). 판정 표시는 **[확인함]·[확인 못 함]·[추정]**.
 
 ---
 
-## 0. 한 장 요약
+## 0. 한 장 요약 (2026-12-09 다시 씀)
 
 **결론**
 1. **iOS 로 옮기는 일은 할 수 있다. 가장 큰 일은 서버의 Apple 구독 확인과 로그인 두 가지(Google + Apple)다.** 화면(웹) 코드는 이미 안드로이드 다리(`window.Kata*`) 뒤에 숨어 있어서, 아이폰 껍데기가 같은 이름의 다리를 넣어 주면 화면 쪽 수정은 문구·가격·파일 저장·플랫폼 구분 정도로 작다(1장).
-2. **언어판 시리즈는 (라) ③ 을 권한다** — Kata kata 는 먼저 혼자 내되, 번들 ID·SKU·구독 그룹·상품 ID·껍데기를 언어 중립으로 만들어 두고, **Tu tu 는 iOS 에 따로 내지 않고 이 앱에 언어를 더하는 업데이트로 합친다.** 근거: 4.3(a) 문구가 "같은 앱을 여러 번들 ID 로 내지 말고, 변형은 하나의 앱 안에서 인앱 결제로"라고 직접 말한다(S1 4.3(a)). 2017년 뒤 언어만 다른 두 번째 앱이 4.3 으로 반려된 사례가 반복된다(8장 [사례]). 반면 ② 처음부터 한 앱은 엔진이 지금 "빌드할 때 언어 하나"라서 Kata kata iOS 를 몇 주 이상 늦춘다(8장).
-3. **번들 ID 는 중립 이름(예: `app.naruve.dict`)을 권한다.** 빌드를 한 번 올리면 못 바꾸고(S6), 사용자에게는 거의 보이지 않으므로 나중에 여러 언어 앱이 되어도 어색하지 않은 쪽이 손해가 없다. 안드로이드 `app.naruve.katakata` 와 달라도 기술적으로 문제없다(서버 변수만 따로 둠).
-4. **맥이 생겼으니 첫 TestFlight 는 맥에서 Xcode 로 직접 올리는 쪽을 권한다**(Codemagic 대신). 서명·시뮬레이터·실기기 디버그·StoreKit 시험을 한 자리에서 하고, 추가 비용이 없다. 자동 빌드가 필요해지면 그때 Xcode Cloud(멤버십에 월 25시간 포함, S12) 또는 Codemagic(무료 월 500분, S13)을 붙인다.
-5. **껍데기는 Capacitor 대신 작은 Swift WKWebView 앱을 권한다.** 안드로이드 스토어 앱도 Capacitor 가 아니라 직접 만든 WebView 껍데기(`build-store.yml`)이고, 같은 다리 이름을 그대로 넣으면 화면 코드가 거의 안 바뀐다. (HQ 2026-11-11 기록은 "Capacitor 프로젝트 필요"였음 — 바꾸는 제안, 근거 1·4장.)
-6. **화면 파일은 앱 안에 담는다**(지금 안드로이드 스토어 앱처럼 GitHub Pages 를 불러오지 않음). 2.5.2 "기능을 바꾸는 코드를 내려받아 실행하지 말 것"(S1)과 4.2 "다시 포장한 웹사이트 이상"(S1)에 대한 가장 안전한 답이다. HANDOFF 의 "화면 파일은 앱 안에 담는 방향"과 같다.
+2. **언어판 시리즈는 (라) ③ 을 그대로 권한다** — Kata kata 는 먼저 혼자 내되, 번들 ID·SKU·구독 그룹·상품 ID·껍데기를 언어 중립으로 만들어 두고, **Tu tu 는 iOS 에 따로 내지 않고 이 앱에 언어를 더하는 업데이트로 합친다.** 근거: 4.3(a) 문구가 "같은 앱을 여러 번들 ID 로 내지 말고, 변형은 하나의 앱 안에서 인앱 결제로"라고 직접 말한다(S1 4.3(a)). 2017년 뒤 언어만 다른 두 번째 앱이 4.3 으로 반려된 사례가 반복된다(8장 [사례] — Apple 이 공개한 공식 사례는 없음, 9-1 의 7번).
+3. **(마) 합친 앱은 기술적으로 된다. 합치는 방법은 (마) ① "껍데기가 언어를 고르고 언어판 화면 묶음을 여는 방식"을 권한다**(8장 (마)). Tu tu 화면이 Kata kata 와 같은 다리 이름을 쓰므로 껍데기 하나로 두 화면을 받칠 수 있고, 엔진 이전(HQ 미결)을 기다리지 않는다. 새로 필요한 것은 **두 서버(kata-public·tutu-public)가 Apple·Google 구독 권한을 함께 보는 길** 하나다. 작업량 어림: ① 약 1.5~2주(Tu tu iOS 때), ② 한 화면 실행 중 전환은 수 주~두 달 + Kata kata 엔진 이전이 먼저[추정]. → 앞 판의 "합칠 때 ② 엔진 작업이 필요"를 "① 로 합치면 엔진 작업 없이 가능"으로 고쳤다. (라) 권고 ③ 은 바뀌지 않고 오히려 쉬워졌다.
+4. **번들 ID 는 중립 이름(예: `app.naruve.dict`)을 권한다.** App Store Connect 도움말: "You can't change this property after you upload a build."(S6 — 2026-12-09 다시 읽음, 페이지가 길어 요약 추출로 읽음 → 제출 전 원문 한 번 더). 사용자에게는 거의 보이지 않으므로 나중에 여러 언어 앱이 되어도 어색하지 않은 쪽이 손해가 없다. 덧붙여 **껍데기 안 화면 주소에 언어 코드를 넣어 둔다**(예: 인도네시아어 화면 = `app://id/`) — 나중에 ① 로 합쳐도 기존 사용자의 앱 안 저장 기록이 그대로 남게[추정, (마)].
+5. **첫 TestFlight 는 맥에서 Xcode 로 직접 올리는 쪽을 권한다**(Codemagic 대신). 서명·시뮬레이터·실기기 디버그·StoreKit 시험을 한 자리에서 하고, 추가 비용이 없다. 자동 빌드가 필요해지면 그때 Xcode Cloud(멤버십에 월 25시간 포함, S12) 또는 Codemagic(무료 월 500분, S13)을 붙인다. 개인 가입 계정에서 Codemagic 용 API 키가 되는지는 공식 문서에 개인 가입 언급이 없어 [확인 못 함] — 팀 키는 "Account Holder 또는 Admin" 이 만든다(S22), 개인 가입의 유일한 사용자는 Account Holder 이므로 될 것으로 [추정](9-1 의 4번). 맥 직접이면 이 문제를 비켜 간다.
+6. **껍데기는 Capacitor 대신 작은 Swift WKWebView 앱, 화면 파일은 앱 안에 담는다.** 안드로이드 스토어 앱도 직접 만든 WebView 껍데기(`build-store.yml`)이고, 2.5.2 "기능을 바꾸는 코드를 내려받아 실행하지 말 것"·4.2 "다시 포장한 웹사이트 이상"(S1)에 가장 안전하다. (HQ 2026-11-11 기록은 "Codemagic·Capacitor" — 바꾸는 제안.)
+7. **심사 시간**: Apple 공식 "at least 50% of submissions in less than 24 hours and 90% in less than 48 hours"(S21). 반려 1~2번을 넣어 출시까지 3~5주 어림은 그대로.
+8. **한국 제3자 결제(외부 결제 권한)는 우리에게 의미가 없다**: 수수료 26%(S23)로 Small Business Program 15%보다 비싸고, 한국 전용 별도 앱·Apple 인앱 결제와 함께 못 씀·아직 출시 안 된 번들 ID 에만(S23).
 
 **출시를 막을 수 있는 새 요건(지금 앱에 없음)**
 - **Apple 로그인(또는 같은 조건의 다른 로그인)** — Google 로그인을 쓰면 4.8 이 "동등한 다른 로그인"을 요구(S1 4.8).
-- **제3자 AI 로 개인 데이터를 보내기 전 명시적 동의** — 5.1.2(i) "including with third-party AI ... obtain explicit permission"(S1). 사전 검색어·입력 글이 Google Gemini 로 가므로, 첫 AI 사용 전 동의 창이 필요할 가능성이 높다.
+- **제3자 AI 로 개인 데이터를 보내기 전 명시적 동의** — 5.1.2(i) "including with third-party AI ... obtain explicit permission"(S1). 사전 검색어·입력 글이 Google Gemini 로 가고, **Google 은 그 요청·결과를 55일 보관한다**(S26, 6-3) — 첫 AI 사용 전 동의 창이 필요할 가능성이 높다.
 - **계정 삭제 화면에 "구독은 Apple 에서 따로 해지" 안내 + 구독 관리 연결, Apple 로그인 토큰 폐기**(S4, S19).
 - **Apple 구독 서버 확인**(App Store Server API + 알림 V2) — 지금 서버는 Google 전용이고 계정당 구독 하나만 담는 구조(2장).
 
+**Apple 가입 — 고친 내용(앞 판 "조직 등록 가능 여부 먼저 확인" → 자비스 확인 결과로)**
+- 공식 안내: "If you are a sole proprietor/single-person business, you must join as an individual and your legal name will appear as the seller."(S24). 조직은 법적 실체만, "We don't accept DBAs, fictitious businesses, trade names, or branches."(S24).
+- 아르가님 진행 순서(자비스 기록): Apple 계정 지역 United States → 대한민국 변경(진행 중) → 조직 신청 화면에서 D-U-N-S 를 먼저 넣어 보고, 안 되면 개인 가입.
+- **개인 가입이면 한국 App Store 앱 페이지에**: 판매자 = 본인 법적 이름(S24), 한국 표시 정보 = 이메일·사업자등록번호(전화 없음)(S25). 상호("Naruve Studio")가 보이는지는 공식 문서에 없음 [확인 못 함](9-1 의 8번).
+
 **아르가님이 정할 것**
-1. (라) 길 — 권고 ③(Kata kata 먼저, Tu tu 는 iOS 에서 이 앱에 합침).
+1. (라) 길 — 권고 ③(Kata kata 먼저, Tu tu 는 iOS 에서 이 앱에 합침) + 합치는 방법 (마) ①.
 2. 번들 ID(권고 `app.naruve.dict` 류 중립) · SKU · iOS 앱 이름(처음엔 "Kata kata").
-3. Apple Developer 등록 방식 — **조직(Naruve Studio)으로 되는지 먼저 확인 필요.** Apple 은 계약 가능한 법적 실체 + D-U-N-S 를 요구하고 "DBA·상호·지점은 받지 않는다"(S9). 기록상 Naruve Studio 는 개인사업자로 보여, 조직 등록이 안 될 수 있다(확인 못 함). 개인 등록이면 판매자 이름이 개인 이름으로 보인다[추정].
-4. 돈: 연회비 99 USD(S9), Small Business Program 가입(수수료 15%, S8) 여부, CI(Xcode Cloud 포함분 / Codemagic) 사용 여부.
+3. Apple Developer 가입: 지역 변경 → 조직(D-U-N-S) 시도 → 안 되면 개인. 개인이면 앱 페이지 판매자가 본명으로 보이는 것을 받아들일지.
+4. 돈: 연회비 99 USD(S9), Small Business Program 가입(수수료 15%, S8a) 여부, CI(Xcode Cloud 포함분 / Codemagic) 사용 여부.
 5. Apple 로그인 사용자와 Google 계정 연결 방식(같은 사람이 두 계정이 되는 문제, 3장).
-6. iOS 에서 Plus 하나가 모든 언어를 덮는지(③ 으로 합칠 때) — HQ 와 함께.
+6. (HQ 와) 합친 앱의 구독 범위 — 권고 "Plus 하나 = 모든 언어"(Apple 그룹 구조상 가장 단순, Tu tu DECISIONS 13 의 공통 상품 ID `plus` 와 같은 방향).
 
 ---
 
@@ -165,7 +173,7 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 | Identifiers — User ID | 예(uid) | 예 | 아니오 |
 | Purchases — 구매 이력 | 예(구독 상태) | 예 | 아니오 |
 | User Content — 신고 내용(사유·검색어·AI 결과 일부, 180일) | 예 | 예 | 아니오 |
-| Search History / User Content — 사전 검색어·입력 글 | 회사는 저장 안 함, **Google(Gemini)이 처리** → "제3자 파트너가 접근"에 해당하는지 보수적으로 "예"로 적기를 권고 | 아니오(계정 정보 없이 전달) — 확인 필요 | 아니오 |
+| Search History / User Content — 사전 검색어·입력 글 | 회사는 저장 안 함, **Google(Gemini)이 처리하고 55일 보관**(S26) → "제3자 파트너가 접근"에 해당, "예"로 적기 | 아니오(계정 정보 없이 전달) — 확인 필요 | 아니오 |
 | Usage Data — 기능 사용 횟수 | 예(날짜별 3일·월별 40일) | 예 | 아니오 |
 | Diagnostics | 없음(분석 SDK 없음) | — | — |
 | 추적(Tracking) | **없음** — 광고·제3자 데이터 결합 없음(S5 정의) | | |
@@ -177,7 +185,11 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 - 요건(S4, S19): 앱 안에서 삭제를 시작할 수 있을 것, 비활성화만으로는 부족, 계정 기록과 관련 개인 데이터 전체 삭제, 전화·이메일만으로 처리 금지, 구독자는 "결제는 Apple 을 통해 계속되니 먼저 해지" 안내 + `showManageSubscriptions` 또는 `https://apps.apple.com/account/subscriptions` 연결, Apple 로그인 사용자는 REST API 로 토큰 폐기.
 - 지금: 앱 안 삭제(`/account/delete` → `deleteAccountData` L1396-1452) 있음, 비활성화가 아니라 실제 삭제, `hadSubscription` 으로 구독 경고 있음 — **기본 요건은 충족.** 모자란 것: Apple 구독 안내·연결, Apple 토큰 폐기, 삭제 대상에 Apple 키 추가.
 - 정책 문서: 방침 위탁 표에 **Apple Inc.(결제·Apple 로그인)** 추가, 삭제 안내에 App Store 구독 해지 방법 추가, 약관의 결제 조항에 App Store. 세 곳 같은 내용 절차.
-- **"AI 55일 보관" 문구**: 지금 방침에는 그런 숫자가 없다 — "회사는 저장하지 않음(신고 제외)"만 있고 Google 쪽 보관 기간은 적지 않았다. 저장소 기록(DECISIONS·HANDOFF)에서도 "55일"을 찾지 못했다. Google Gemini API 쪽 보관(남용 감시 등) 기간은 이번에 **공식 문서로 확인하지 못했다** — 방침에 숫자를 넣으려면 Google 약관 원문으로 따로 확인해야 한다(DECISIONS 36장의 `store:false` 스위치와 함께).
+- **"AI 55일 보관" — 정정(2026-12-09)**: 앞 판은 "Google 쪽 보관 기간 공식 확인 못 함"이라 했으나 **이미 확인돼 있다 [확인함]**. Gemini API 이용 정책 Abuse monitoring: "Google retains the following data for fifty-five (55) days" — 대상은 Prompts · Contextual Information · Output, 목적은 "detecting and preventing violations of the Prohibited Use Policy to maintain the safety and security of the Services, and any required legal or regulatory disclosures"(S26 — https://ai.google.dev/gemini-api/docs/usage-policies → https://aistudio.google.com/docs/usage-policies, 날짜 표시 없음. HQ·자비스 2026-12-07 확인, Tu tu 초안이 2026-12-08 다시 대조).
+  - 그 밖에 같은 초안이 대조한 문장: 보관분은 정책 집행에만 쓰고 "not used to train or fine-tune any AI/ML models besides those used specifically for policy enforcement"(이용 정책), 결제 연결 프로젝트(유료 서비스)의 요청·결과는 제품 개선에 쓰지 않음(Gemini API 추가 약관 Paid Services). 사용자가 이 보관을 끄는 설정은 두 문서 모두 안내하지 않음.
+  - **방침 문구는 Tu tu 초안 `C:\Naruve Dev\tutu\docs\privacy\2026-12-07-ai-retention-draft.md` 로 맞추기로 HQ 결정**, 게시는 1.0.13 통과 뒤. 그 초안 5절이 짚은 대로 Kata kata 2026-12-07 문구안의 네 곳("최대 55일"·"회사가 끌 수 없음"·"학습에 쓰지 않음" 단정·목적 두 가지)을 문서 범위대로 고친다. 지금 게시된 Kata kata 방침에는 아직 55일 문장이 없다(이 저장소 `docs/release/policy-final/privacy.html` — 앞 판에서 확인).
+  - "Google 의 프로젝트 기록 저장을 끔(store:false)" 문장은 위 두 문서가 근거가 아니다 — 중계 배포 뒤 실호출 확인이 근거(Tu tu 초안 0-1·6절).
+  - **iOS 영향**: 6-1 표의 "사전 검색어·입력 글"은 Google 이 55일 보관하므로 "제3자 파트너가 접근"에 해당 → **수집으로 적는다**(앞 판 "보수적으로 예"를 확정 쪽으로). 6-2 의 AI 동의 창 문구에도 "Google 이 55일 보관"을 넣는다.
 
 ---
 
@@ -198,7 +210,7 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 
 | 단계 | 내용 | 어림 | 아르가님 손 |
 |---|---|---|---|
-| 0 | **Apple Developer 등록 상태 확인** — 기록상 11-28 조직 신청 예정, 완료 기록 없음. 조직이면 D-U-N-S(최대 영업일 5일, S9b)·법적 실체 필요 | 대기 며칠~ | **예** — 등록·D-U-N-S·연회비 99 USD |
+| 0 | **Apple Developer 가입** — 지금: 무료 등록·Developer Agreement 동의(12-08), 유료 미가입, 계정 지역 미국 → 대한민국 변경 중(자비스 기록). 조직 화면에서 D-U-N-S(최대 영업일 5일, S9b) 먼저 시도 → 안 되면 개인(개인사업자는 개인이 공식 안내, S24). 가입 뒤 한국 표시 정보(이메일·사업자등록번호, 조직이면 회사 이름·전화도) 입력(S25) | 대기 며칠~ | **예** — 지역 변경·가입·D-U-N-S·연회비 99 USD·한국 표시 정보 |
 | 1 | 맥 세팅: Xcode·Claude Code·저장소, Xcode 에 개발자 계정 로그인 | 0.5일 | 예(로그인) |
 | 2 | App Store Connect: 계약(유료 앱)·세금·은행 정산, 앱 레코드(번들 ID·SKU·이름), 구독 그룹·상품·가격, Small Business Program 신청 | 0.5~1일 | **예** — 세금·정산·계약은 Account Holder |
 | 3 | Swift 껍데기: WKWebView + 앱 안 화면 + 다리 7종(KataStore·KataAuth(Google+Apple)·KataBilling(StoreKit 2)·KataNativeTTS·KataReview·파일 저장·오디오 세션) | 3~5일 | 아니오 |
@@ -218,7 +230,7 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 
 ---
 
-## 8. 언어판 시리즈 (가)~(라)
+## 8. 언어판 시리즈 (가)~(마)
 
 ### 바탕 사실(Tu tu 저장소 읽기)
 - Tu tu 엔진은 **빌드할 때 언어 하나를 고르는 방식** — `VITE_LANG_PACK` 하나로 `src/lang/<코드>/` 폴더 한 곳만 번들에 들어가고, 꺼진 기능은 빌드 상수로 지운다(`tutu/vite.config.ts:16-19, 92-98, 193`, `tutu/DECISIONS.md:989-990`). 앱 안에서 바꿀 수 있는 것은 화면 표시 언어(ko/en)뿐.
@@ -247,8 +259,9 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 
 | 항목 | 바꿀 수 있나 | 근거 |
 |---|---|---|
-| 번들 ID | 빌드 업로드 뒤 **못 바꿈**(앱 이전 때도 유지) | S6, S10 [요약 읽음] |
-| SKU | 앱 추가 뒤 **못 바꿈** | S6 [요약 읽음] |
+| 번들 ID | 빌드 업로드 뒤 **못 바꿈**(앱 이전 때도 유지) — "You can't change this property after you upload a build." | S6 [확인함, 2026-12-09 — 긴 페이지라 요약 추출로 읽음, 제출 전 원문 재확인], S10 |
+| SKU | 앱 추가 뒤 **못 바꿈** — "You can't change the SKU after you add the app to your account." | S6 [확인함, 같은 조건] |
+| 앱 안 화면 주소(껍데기 설계) | Apple 규정이 아니라 우리 설계. 바꾸면 그 주소에 쌓인 localStorage·IndexedDB 를 못 읽게 됨 → 처음부터 언어 코드를 넣어 둠(예: `app://id/`) | [추정] (마) |
 | Apple ID(앱 번호) | 못 바꿈 | S6 |
 | 상품 ID | 바꿀 수 없음, 지운 뒤 재사용 여부 확인 못 함 | S7(언급 없음) |
 | 구독 그룹 | 상품이 있으면 그룹 삭제 불가 | S7 [요약 읽음] |
@@ -271,8 +284,8 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 | | ① 언어마다 따로 앱 | ② 처음부터 한 앱에 언어 선택 | ③ Kata kata 따로, 합칠 수 있게 |
 |---|---|---|---|
 | 심사 위험(4.3) | **높음** — 두 번째 앱부터 4.3(a) 반려 가능성이 큼(조문 + 사례). 계정에 스팸 기록 위험 | 낮음 — 4.3(a)가 권하는 모양 | Kata kata 1개일 때는 낮음. Tu tu 를 따로 내지 않고 합치면 낮음 |
-| 검색 노출 | 가장 좋음 — 앱마다 이름·키워드 | 약함 — 이름·키워드 하나를 여러 언어가 나눔. 부제·현지화 설명으로 일부 보완[추정] | 처음엔 ① 과 같음(Kata kata 이름 그대로). 합친 뒤 ② 와 같아짐 |
-| 작업량 | 엔진 그대로(언어별 빌드) — 앱마다 iOS 레코드·심사 | **가장 큼** — 엔진을 실행 중 언어 전환으로(빌드 상수 수십 곳·저장 키 분리·서버 통합·데이터 이전). Kata kata iOS 출시가 그만큼 늦어짐 | Kata kata iOS 는 지금 코드로 바로. 껍데기·상품·ID 만 중립. 합칠 때 ② 의 엔진 작업이 필요하지만 Tu tu iOS 시점으로 미룸 |
+| 검색 노출 | 가장 좋음 — 앱마다 이름·키워드 | 약함 — 이름·키워드 하나를 여러 언어가 나눔. **맞춤 소개 페이지(Custom Product Pages)로 일부 보완**: 앱 하나에 최대 70개, 스크린샷·홍보 문구·미리보기 영상을 달리하고 키워드를 붙이면 검색 결과에 나올 수 있음, 심사 필요(앱 업데이트와 따로)(S20). 앱 이름·부제를 페이지마다 달리할 수 있다는 문장은 없음 [확인 못 함] | 처음엔 ① 과 같음(Kata kata 이름 그대로). 합친 뒤 ② 와 같아지고, 언어별 맞춤 소개 페이지(예: 베트남어 페이지 + 베트남어 키워드)로 보완 |
+| 작업량 | 엔진 그대로(언어별 빌드) — 앱마다 iOS 레코드·심사 | **가장 큼** — 엔진을 실행 중 언어 전환으로(빌드 상수 수십 곳·저장 키 분리·서버 통합·데이터 이전). Kata kata iOS 출시가 그만큼 늦어짐 | Kata kata iOS 는 지금 코드로 바로. 껍데기·상품·ID 만 중립. 합칠 때는 **(마) ① 방식이면 엔진 작업 없이** 언어판 화면 묶음을 더하고 서버 권한 공유만 만들면 됨(약 1.5~2주, Tu tu iOS 시점) |
 | Play 쪽 차이 | Play 와 같은 모양(언어별 앱) | Play 와 모양이 달라짐(Play 는 언어별 앱 유지 가능) — 두 스토어 구성이 다름 | Play 는 언어별 앱 그대로, iOS 만 나중에 하나로. 두 스토어 구성이 결국 다름 |
 | 구독 | 앱마다 따로 | 하나(범위 정해야) | Kata kata Plus → 나중에 "Plus" 로 넓힘 |
 
@@ -281,11 +294,63 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 2. ② 는 엔진 구조(빌드 때 한 언어)를 뒤집는 큰일이고, Kata kata 를 엔진으로 옮기는 시점이 HQ 미결이라 지금 일정에 묶으면 iOS 가 기약 없이 늦어진다.
 3. ① 은 4.3(a) 조문이 정확히 금지하는 모양이고, 반려 뒤 합치기 요청을 받으면 옛 앱 업데이트까지 막혔다는 사례가 있다.
 4. ③ 의 비용은 "되돌릴 수 없는 이름들을 중립으로" 정하는 것뿐 — 지금 거의 공짜.
-5. **덧붙이는 조건**: Tu tu 의 iOS 는 **따로 제출하지 않는다**(시험 삼아 내 보는 것도 권하지 않음). Tu tu iOS 시점 = 엔진의 실행 중 언어 전환 작업 시점이므로, HQ 가 그때 엔진 이전 시점을 함께 정한다. Play 는 언어별 앱을 그대로 둬도 된다(Play 의 비슷한 정책은 이번에 확인하지 않음).
+5. **덧붙이는 조건**: Tu tu 의 iOS 는 **따로 제출하지 않는다**(시험 삼아 내 보는 것도 권하지 않음). Play 는 언어별 앱을 그대로 둬도 된다(Play 의 비슷한 정책은 이번에 확인하지 않음).
+6. **(2026-12-09 고침)** 앞 판은 "Tu tu iOS 시점 = 엔진의 실행 중 언어 전환 작업 시점"이라 했다. (마) 비교 결과 ① 방식으로 합치면 엔진 전환을 기다리지 않아도 되므로, **Tu tu iOS 시점과 엔진 이전 시점을 떼어 정할 수 있다.** ② 는 엔진 이전이 끝난 뒤의 장기 형태로 둔다.
+
+### (마) 합친 앱의 기술 가능성 — 출발 언어 × 배우는 언어 (2026-12-09)
+
+**바탕 사실**
+- 출발 언어(한국어/영어)는 Tu tu 엔진이 이미 앱 안에서 바꾸는 "화면 표시 언어"다(위 바탕 사실). 어려운 축은 **배우는 언어**(빌드 때 하나, `VITE_LANG_PACK`).
+- Tu tu 화면은 Kata kata 와 **같은 다리 이름**을 쓴다 — `KataAuth`(`tutu/src/lib/account.ts:202`), `KataBilling`(`tutu/src/lib/billing.ts:60`), `KataStore`·`KataNativeTTS`(Tu tu `5b94cb7e` 읽기만). 아이폰 껍데기 하나가 두 언어판 화면을 같은 다리로 받칠 수 있다.
+- 서버: Kata kata 의 kata-public(운영 중)과 Tu tu 의 `tutu/workers/tutu-public`(배포 전)이 따로(KV·OAuth 따로). Tu tu DECISIONS 13장: "Google 로그인 = 시리즈 공통 신원", "구독 상품 ID 는 공통 `plus`" — 방침은 공유인데 구현은 아직 따로.
+- Apple 알림 주소는 앱마다 운영·샌드박스 각각 하나(S16) → 합친 앱의 Apple 구독 알림은 **한 서버로만** 온다.
+- Apple 구독 그룹: 한 그룹 안에서는 한 번에 하나만 살 수 있다(S8b).
+
+**비교**
+
+| | ① 껍데기가 언어를 고르고 언어판 화면 묶음을 엶 | ② 한 화면 코드에서 언어팩을 실행 중 바꿈 |
+|---|---|---|
+| 구조 | 언어판마다 따로 빌드한 화면 묶음을 **모두 앱 안에 담고**, 껍데기 첫 화면(또는 설정)에서 고르면 그 묶음을 연다. 묶음마다 다른 앱 안 주소(예: `app://id/`·`app://vi/`) | 화면 한 벌에 모든 언어팩. 빌드 상수 `VITE_LANG_PACK` 과 "꺼진 기능을 빌드에서 지우기"(`tutu/vite.config.ts`)를 실행 중 분기로 바꿈 |
+| 로그인 | Google·Apple 로그인은 껍데기가 한 번 받아 같은 ID 토큰을 화면에 줌. 두 서버가 각각 검증해도 같은 계정이면 uid 가 같음(`g_<sub>`/`a_<sub>`, sub 는 계정마다 고정)[추정 — Apple sub 는 같은 팀 안에서 같음]. 세션·KV 는 서버마다 따로 — 사용자 눈엔 한 번 | 서버를 합치면 한 번. 서버를 둘로 두면 ① 과 같음 |
+| 구독 | **한 번 결제로 모든 언어**("Plus 하나")가 가장 단순 — 그룹 하나·상품 둘(월·연). 언어별로 팔려면 그룹이 언어마다 따로 있어야 하고(같은 그룹은 동시에 하나, S8b) 묶음은 또 다른 상품 → 복잡. 권한이 두 서버에 나뉘므로 **한 서버를 Apple 구독의 기준으로 두고 다른 서버가 묻는 길**(서버 간 호출 또는 공유 KV)이 필요. Play 는 언어판이 서로 다른 앱이라 상품도 앱마다 → Play 에서 산 Plus 를 다른 언어에서 인정하려면 같은 권한 공유 필요(Tu tu DECISIONS 13 "묶음 구독" 전제) | 같은 구독 구조. 서버를 합치면 권한 공유 문제가 사라짐 |
+| 학습 기록(앱 안 저장) | 묶음마다 앱 안 주소가 다르면 localStorage·IndexedDB 가 주소별로 나뉘어 **키 충돌 없음**[추정 — WebKit 저장소가 주소(origin)별이라는 일반 동작, Apple 문장은 확인 못 함]. 언어를 오가도 각자 기록 유지. 언어 사이 공유(글자 크기·닉네임)는 껍데기를 거쳐야 함. **조건: Kata kata 첫 iOS 판부터 화면 주소에 언어 코드를 넣어 둘 것**(안 그러면 합칠 때 주소가 바뀌어 기존 기록이 안 보임) | 지금 저장 키(`kata-categories`·단어 id·사전/TTS 캐시)는 언어 구분 없는 이름 → **모든 키를 언어별로 나누기 + 기존 Kata kata 사용자 데이터 이전** 필요 |
+| 서버 | kata-public·tutu-public 그대로 + 권한 공유 하나(Apple 알림 받는 서버 → 다른 서버) | 합치거나(큰 이전) 둘을 두고 화면이 언어마다 다른 서버를 부름 |
+| 오프라인 | 모두 앱 안에 담으면 같음. 언어가 늘수록 앱 크기가 언어판 수만큼 늘어남(seed·그림·코드 중복) | 같음. 코드 한 벌이라 ① 보다 작음 |
+| 2.5.2·4.2·4.7 | 묶음을 **앱 안에 담으면** 2.5.2 문제 없음. 새 언어 묶음을 나중에 내려받게 하면 "기능을 바꾸는 코드를 내려받아 실행"(2.5.2)에 가까워져 위험 → **언어 추가 = 앱 업데이트**. 4.7(HTML5 미니 앱)은 우리 구조의 근거로 쓰지 않음 | 2.5.2 가장 깔끔(코드 한 벌). 언어 데이터만 내려받는 것은 코드가 아니라 데이터[추정] — 그때도 4.2.3(ii) 크기 안내 |
+| 4.3 | 앱 하나 → 낮음 | 낮음 |
+| Play 쪽 | Play 는 언어별 앱 그대로(각 앱이 한 묶음) — 같은 화면 빌드를 그대로 씀 | Play 도 한 앱으로 갈지 따로 정해야 함 |
+| 작업량 어림[추정] | 껍데기 고르기 화면·여러 묶음 담기 1~2일 + 서버 권한 공유 3~5일 + Tu tu 화면 iOS 맞춤(1장과 같은 항목, Kata kata 에서 한 것을 옮김) 2~3일 → **약 1.5~2주**(Tu tu iOS 때) | 엔진 실행 중 전환(빌드 상수·꺼진 기능·캐시 키 언어 코드)·저장 키 분리·데이터 이전·서버 통합 + **Kata kata 를 엔진으로 옮기기(HQ 미결)가 먼저** → **수 주~두 달** |
+
+**(마) 결론**
+- 둘 다 기술적으로 된다. **합칠 때는 ① 을 권한다** — 엔진 이전을 기다리지 않고, 저장 키 충돌이 화면 주소 분리로 사라지며, 새로 만들 것은 서버 사이 권한 공유 하나다.
+- ② 는 엔진 이전이 끝난 뒤의 장기 형태. ① 로 낸 뒤 ② 로 옮길 때는 같은 앱 업데이트라 심사·번들 문제는 없고, 주소별로 나뉜 기록을 한 화면으로 모으는 이전이 필요하다.
+- 구독은 **"Plus 하나 = 모든 언어"** 권고(HQ·아르가님 결정). 언어별 구독은 Apple 그룹 구조상 그룹이 언어 수만큼 늘어나 복잡하다.
+- **지금(Kata kata iOS 첫 판) 해 둘 것 두 가지**: 껍데기 화면 주소에 언어 코드(`app://id/` 류), 다리 이름은 지금 그대로(`Kata*` — Tu tu 도 같은 이름).
 
 ---
 
-## 9. 출처 표 (모두 2026-12-08 확인)
+## 9. 출처 표 (S1~S19 는 2026-12-08, S20~S27 은 2026-12-09 확인)
+
+### 9-1. 자비스 덧붙임(2026-12-08 23:05) "아직 확인하지 못한 것" 1~8 판정
+
+| # | 질문 | 판정 | 내용(원문) | 출처 |
+|---|---|---|---|---|
+| 1 | 번들 ID 를 등록 뒤 바꿀 수 없나 | **[확인함]** (긴 페이지라 요약 추출로 읽음 — 제출 전 원문 재확인) | "You can't change this property after you upload a build." — 기준은 **빌드 업로드**. SKU 는 "You can't change the SKU after you add the app to your account." App ID 등록 페이지(Certificates, Identifiers)에는 번들 ID 변경 금지 문장이 없다 | S6 |
+| 2 | 맞춤 소개 페이지(Custom Product Pages) 지금 조건 | **[확인함]** · 이름·부제 변경 가능 여부는 [확인 못 함] | "You can publish up to 70 additional versions of your product page" · "Vary the screenshots, promotional text, and/or app previews" · "Custom product pages can also appear in relevant search results." · "You can also assign keywords to your custom product page" · 딥링크 지정 가능 · "Any metadata included in your custom product pages must be submitted for review … independent of an app update." 키워드는 최신 승인 버전의 키워드에서 고르며 승인·공개 뒤 검색됨(도움말, 요약 추출) | S20 |
+| 3 | 심사 시간 공식 수치 | **[확인함]** | "App Review works around the clock, typically reviewing at least 50% of submissions in less than 24 hours and 90% in less than 48 hours." | S21 |
+| 4 | 개인 가입 계정으로 App Store Connect API 키·Codemagic 연결 | **[확인 못 함]** — 개인 가입을 직접 말한 문장 없음. **[추정] 가능** | 팀 키: "To generate team keys, you must have an Admin account"(문서) / 도움말은 "Account Holder or Admin"(요약 추출). 개인 키는 "aren't able to use Provisioning endpoints, access sales-and-finance, or notaryTool" → Codemagic 의 자동 서명(인증서·프로파일을 API 키로 가져옴)에는 **팀 키**가 필요[추정]. 개인 가입 계정의 유일한 사용자는 Account Holder 이므로 팀 키를 만들 수 있을 것[추정]. Codemagic 문서는 "App Manager" 권한 키를 권하고 개인 가입은 언급 없음(S27, 업체 문서). 맥 직접 빌드면 필요 없음 | S22, S27 |
+| 5 | WKWebView 안 Google 로그인이 막히나, 권장 방식 | **[확인함]** (2026-12-08) | "A developer must not direct a Google OAuth 2.0 authorization request to an embedded user-agent under the developer's control." iOS 는 Google Sign-In for iOS·AppAuth·SFSafariViewController(3장) | S14a, S14b |
+| 6 | 한국 제3자 결제 제도가 우리에게 의미 있나 | **[확인함] — 의미 없음** | 수수료 "Apple will charge a 26% commission on the price paid by the user" · "submit a separate app binary … distributed on the App Store solely in South Korea" · "cannot be used in the same app with Apple's in-app purchase system" · "can only be assigned to a bundle ID that has not yet been published" · PSP 는 KCP·Inicis·Toss·NICE 중 하나, 매월 보고. Small Business Program 일 때의 율은 문서에 없음 [확인 못 함]. → 기본 15%(SBP)보다 비싸고, 한국 전용 앱을 따로 둬야 해서 쓰지 않는다 | S23 |
+| 7 | 4.3(a) 가 언어별 학습 앱 시리즈에 실제로 적용된 사례 | **[확인 못 함] — Apple 은 개별 반려 사례를 공개하지 않음.** [사례]만 있음 | 조문 예시는 도시·지역·스포츠 팀·대학(언어별은 예시에 없음, S1). 개발자 본인 보고: 50개 언어 낱말카드 앱 중 하나 4.3(a) 반려(포럼 794830, 2025-07), 같은 UI·다른 언어 학습 앱 4.3 반려(ozuit 블로그 2022-07). 8장 (가) | S1, [사례] |
+| 8 | 개인 가입일 때 한국 앱 페이지에 무엇이 보이나 | **판매자·표시 항목 [확인함]**, 상호 표시는 **[확인 못 함]** | "If you are a sole proprietor/single-person business, you must join as an individual and your legal name will appear as the seller." 한국 표시 정보: 개인 = 이메일·사업자등록번호(BRN), 조직 = 회사 이름·이메일·전화·BRN(요약 추출로 읽음). 유료 앱 계약 후 세금 양식의 BRN 이 자동 표시. 상호("Naruve Studio")를 넣는 칸·표시 여부는 문서에 없음 | S24, S25 |
+
+**자비스가 이미 확인한 것(다시 찾지 않고 출처만 옮김, 2026-12-08 자비스 확인)**
+- 가입 형태(개인사업자 = 개인 가입, 조직은 법인·DBA 불가, 개인 판매자 = 법적 이름, 개인 → 조직 변환은 Apple 문의): S24(`https://developer.apple.com/kr/help/account/membership/program-enrollment/`), S9b(D-U-N-S). 국내 개인 블로그 1건은 "개인사업자도 D-U-N-S 로 조직 가입됨"이라 함 — 공식 안내와 어긋남, 재현 여부 모름([사례]).
+- 지금 계정 상태: Apple Developer Agreement 동의(2026-12-08, 무료 등록), 유료 미가입, 계정 지역 United States → 대한민국 변경 진행 중(아르가님).
+- 비용: 연 99 USD(`https://developer.apple.com/programs/whats-included/`), 수수료 30%·Small Business Program 15%(S8a).
+- 지침 조항 4.2·4.2.2·4.2.3·4.3(a)·4.8·3.1.1·5.1.1(v)·2.5.2·4.7: S1.
+- 한국 사업자 정보 표시: S25.
+- 앱 이름은 새 버전에서 바꿀 수 있음: S6.
 
 | # | 문서 | 주소 | 쓴 곳 |
 |---|---|---|---|
@@ -314,6 +379,14 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 | S17 | AVAudioSession.Category.playback | https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playback | 5장 |
 | S18 | HIG — Sign in with Apple | https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple | 1·3장 |
 | S19 | 5.1.1(v) Account deletion (App Review 도움말) · Sign in with Apple REST API revoke tokens | https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion · https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens | 2·3·6장 |
+| S20 | Custom product pages · 도움말 Configure multiple product page versions (2026-12-09) | https://developer.apple.com/app-store/custom-product-pages/ · https://developer.apple.com/help/app-store-connect/create-custom-product-pages/configure-multiple-product-page-versions (도움말은 요약 추출) | 8장·9-1 |
+| S21 | App Review (2026-12-09) | https://developer.apple.com/distribute/app-review/ | 0장·9-1 |
+| S22 | Creating API keys for App Store Connect API · 도움말 App Store Connect API (2026-12-09) | https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api (.json 판으로 읽음) · https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api (뒷부분 요약 추출) | 0장·9-1 |
+| S23 | Distributing apps using a third-party payment provider in South Korea (StoreKit External Purchase Entitlement) (2026-12-09) | https://developer.apple.com/support/storekit-external-entitlement-kr/ | 0장·9-1 |
+| S24 | Program enrollment (2026-12-09 영문판 다시 읽음, 자비스는 한국어판 2026-12-08) | https://developer.apple.com/help/account/membership/program-enrollment/ · https://developer.apple.com/kr/help/account/membership/program-enrollment/ | 0·7장·9-1 |
+| S25 | Manage Korea compliance information (2026-12-09, 뒷부분 요약 추출) | https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-korea-compliance-information | 0·7장·9-1 |
+| S26 | Gemini API 이용 정책 — Abuse monitoring (Google, 날짜 표시 없음. HQ 2026-12-07·Tu tu 2026-12-08 확인, 이번에 다시 열지 않음) | https://ai.google.dev/gemini-api/docs/usage-policies → https://aistudio.google.com/docs/usage-policies | 0·6장 |
+| S27 | Codemagic — Signing iOS apps (업체 문서, 공식 Apple 아님, "last updated August 26, 2026") | https://docs.codemagic.io/yaml-code-signing/signing-ios/ | 9-1 |
 
 **[사례] 출처(공식 근거 아님)**: Apple Developer Forums 794830·826833·85411·850731·835821·812889·859423 (https://developer.apple.com/forums/thread/<번호>), ozuit 블로그 2022-07-22, Adobe AIR 포럼 2018-07, App Store 목록(Nemo id487077174, Bravolol developer id449112802, Innovative Language id668386019).
 
@@ -322,8 +395,13 @@ Apple 정의: "수집" = 기기 밖으로 보내 회사나 제3자가 접근할 
 - 상품 ID 를 지운 뒤 다시 쓸 수 있는지.
 - 앱 이름을 바꿔도 구독이 그대로라는 공식 문구(구조상 추정).
 - `AVSpeechSynthesizer` 의 id-ID 음성 기본 포함 여부, WKWebView 안 `webkitSpeechRecognition` 동작.
-- Naruve Studio(개인사업자로 보임)가 Apple 조직 등록 대상인지, D-U-N-S 보유 여부, Apple Developer 등록 진행 상태.
-- Google Gemini API 쪽 데이터 보관 기간("55일" 문구의 근거).
+- D-U-N-S 로 조직 가입이 실제로 되는지(공식 안내는 개인사업자 = 개인 가입, 아르가님이 시도 예정).
+- 개인 가입일 때 한국 앱 페이지에 상호가 보이는지(9-1 의 8번).
+- 개인 가입 계정의 API 키·Codemagic 연결(9-1 의 4번, [추정] 가능).
+- 맞춤 소개 페이지마다 앱 이름·부제를 달리할 수 있는지(9-1 의 2번).
+- 한국 외부 결제 권한의 Small Business Program 율(9-1 의 6번 — 쓰지 않으므로 영향 없음).
+- WKWebView 저장소가 앱 안 주소(origin)별로 나뉜다는 Apple 문장((마) ① 의 키 충돌 없음 근거, 일반 동작으로 [추정]).
+- ~~Google Gemini API 쪽 데이터 보관 기간~~ → 2026-12-09 정정: 확인돼 있음(S26, 6-3).
 - Google Play 의 비슷한 "반복 콘텐츠" 정책.
 - 2023년 이후 새로 승인된 언어별 시리즈 사례.
 - App Store Connect 도움말 일부(S6·S7·S10)는 페이지 본문 대신 요약만 읽음 — 제출 전 원문 재확인 권장.
