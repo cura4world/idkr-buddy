@@ -7,6 +7,8 @@
 //
 //   세션 만료(401 → SESSION_EXPIRED) · 세션 없음(NO_API_KEY)  → "로그인이 풀렸습니다. 다시 로그인하세요."
 //   그 밖의 거절(403 → NOT_AVAILABLE) · 키 오류(INVALID_API_KEY) → "지금은 사용할 수 없습니다. 잠시 뒤 다시 시도하세요."
+//   모든 모델이 404 로 끝남(MODEL_NOT_FOUND·REQUEST_FAILED_404 — 서버가 AI 쪽 401·403 을 404 + ai_upstream_auth 로 넘김,
+//   DECISIONS 36장, Tu tu f8ee4c78 와 같음) → 같은 문장
 //   Plus 필요(403 PLUS_REQUIRED)·한도(429 QUOTA_*)는 aiProxy 가 따로 안내합니다(여기서 다루지 않음).
 
 import { toast } from "sonner";
@@ -18,7 +20,7 @@ export { SESSION_EXPIRED_TEXT };
 export const AI_UNAVAILABLE_TEXT = "지금은 사용할 수 없습니다. 잠시 뒤 다시 시도하세요.";
 
 const SESSION_CODES = ["SESSION_EXPIRED", "NO_API_KEY", "NO_SESSION", "REQUEST_FAILED_401"];
-const UNAVAILABLE_CODES = ["NOT_AVAILABLE", "INVALID_API_KEY", "API_KEY", "REQUEST_FAILED_403"];
+const UNAVAILABLE_CODES = ["NOT_AVAILABLE", "INVALID_API_KEY", "API_KEY", "REQUEST_FAILED_403", "MODEL_NOT_FOUND", "REQUEST_FAILED_404"];
 
 /** 공개판에서 이 오류 코드를 대신할 문장. 공개판이 아니거나 해당 코드가 아니면 null. */
 export function publicAiErrorText(code: string): string | null {
