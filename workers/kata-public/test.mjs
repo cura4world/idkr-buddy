@@ -271,8 +271,8 @@ test("AI 대리 호출: 허용 목록 밖의 칸은 버리고, 너무 긴 글은
   const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: dirty });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const sent = JSON.parse(calls.find((c) => c.url === PROXY).init.body);
-  assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig", "store"]);
-  assert.equal(sent.store, false);
+  // store 칸은 스위치(GEMINI_STORE_FALSE)가 꺼진 기본값에서는 보내지 않음(아래 store 시험)
+  assert.deepEqual(Object.keys(sent).sort(), ["contents", "generationConfig"]);
   assert.deepEqual(sent.contents, [{ role: "user", parts: [{ text: "hi" }] }]);
   assert.deepEqual(sent.generationConfig, { responseMimeType: "application/json", maxOutputTokens: 8192, candidateCount: 1 });
 
@@ -1952,12 +1952,13 @@ test("오늘의 카드: 확인에서 고친 판을 쓰고, '~요' 체는 내보�
   resetWorld();
 });
 
-test("store:false(2026-12-07 W2): 앱 AI 호출(글·음성)과 오늘의 카드(글·확인·그림) 모두 Cloud Run 에 언제나 store:false, 앱이 보낸 store 는 무시", async () => {
-  // 앱 경로 — 앱이 store:true·문자열·없음 어느 쪽을 보내도 서버가 보내는 값은 false 하나
+// 스위치가 켜졌을 때(GEMINI_STORE_FALSE="1") 보내는 store 값. 꺼짐이면 store 칸 자체가 없어야 함(undefined).
+async function storeFlagRun(extraEnv, expectStore) {
+  // 앱 경로 — 앱이 store:true·문자열·없음 어느 쪽을 보내도 서버가 보내는 값은 스위치가 정한 하나
   __resetCachesForTest();
   calls.length = 0;
   proxyStatus = 200;
-  const env = makeEnv();
+  const env = makeEnv(extraEnv);
   const t = await login(env);
   const path = (m) => "/ai/gemini/" + m + ":generateContent";
   const appBodies = [
@@ -1971,11 +1972,14 @@ test("store:false(2026-12-07 W2): 앱 AI 호출(글·음성)과 오늘의 카드
   assert.equal((await call(env, "POST", path("gemini-3.8-flash-lite-tts"), { token: t, body: Object.assign({}, ttsBody, { store: true }), headers: { "x-kata-kind": "word-audio" } })).status, 200);
   const appSent = calls.filter((c) => c.url === PROXY).map((c) => JSON.parse(c.init.body));
   assert.equal(appSent.length, 4);
-  for (const s of appSent) assert.equal(s.store, false);
+  for (const s of appSent) {
+    assert.equal(s.store, expectStore);
+    assert.equal(Object.prototype.hasOwnProperty.call(s, "store"), expectStore !== undefined);
+  }
 
   // 오늘의 카드 경로(cardCallProxy) — 글 만들기·검수·그림·그림 확인 요청 전부
   resetWorld();
-  const env2 = makeEnv();
+  const env2 = makeEnv(extraEnv);
   const bodies = [];
   const seen = cardWorld();
   const inner = proxyHook;
@@ -1984,8 +1988,59 @@ test("store:false(2026-12-07 W2): 앱 AI 호출(글·음성)과 오늘의 카드
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.ok(seen.gen >= 1 && seen.review >= 1 && seen.image >= 1);
   assert.ok(bodies.length >= 4, "카드 요청 수 " + bodies.length);
-  for (const b of bodies) assert.equal(b.store, false);
+  for (const b of bodies) {
+    assert.equal(b.store, expectStore);
+    assert.equal(Object.prototype.hasOwnProperty.call(b, "store"), expectStore !== undefined);
+  }
   resetWorld();
+}
+
+test("store 스위치 꺼짐(기본, 2026-12-08): 변수가 없거나 \"1\" 이 아니면 앱 AI 호출·오늘의 카드 어느 쪽도 store 칸을 보내지 않음, 앱이 보낸 store 도 버림", async () => {
+  await storeFlagRun({}, undefined);
+  await storeFlagRun({ GEMINI_STORE_FALSE: "0" }, undefined);
+  await storeFlagRun({ GEMINI_STORE_FALSE: "true" }, undefined);
+});
+
+test("store 스위치 켜짐(GEMINI_STORE_FALSE=\"1\"): 앱 AI 호출(글·음성)과 오늘의 카드(글·확인·그림) 모두 store:false, 앱이 보낸 store 는 무시", async () => {
+  await storeFlagRun({ GEMINI_STORE_FALSE: "1" }, false);
+  await storeFlagRun({ GEMINI_STORE_FALSE: " 1 " }, false);
+});
+
+test("AI 쪽 401·403(2026-12-08): 앱에는 404 + ai_upstream_auth·upstreamStatus, 칸은 돌려받음 · 다른 실패 상태는 그대로 · 서버 자신의 세션 401 은 그대로", async () => {
+  __resetCachesForTest();
+  calls.length = 0;
+  const env = makeEnv();
+  const t = await login(env);
+  const path = (m) => "/ai/gemini/" + m + ":generateContent";
+  for (const up of [401, 403]) {
+    proxyStatus = up;
+    const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() });
+    assert.equal(r.status, 404, "글 " + up);
+    assert.deepEqual(r.data, { error: "ai_upstream_auth", upstreamStatus: up });
+    assert.equal(r.headers.get("content-type"), "application/json");
+    const s = await call(env, "POST", path("gemini-3.8-flash-lite-tts"), { token: t, body: ttsBody, headers: { "x-kata-kind": "word-audio" } });
+    assert.equal(s.status, 404, "소리 " + up);
+    assert.deepEqual(s.data, { error: "ai_upstream_auth", upstreamStatus: up });
+  }
+  // 칸 돌려받기: 실패만 여러 번 한 뒤에도 사용량이 0 (오늘 쓴 양 조회)
+  proxyStatus = 200;
+  const me = await call(env, "GET", "/me", { token: t });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.usage.text, 0);
+  assert.equal(me.data.usage.tts, 0);
+  for (const [k, v] of Object.entries(me.data.usage)) if (typeof v === "number") assert.equal(v, 0, "실패 호출이 사용량에 남음 " + k);
+  // 그 밖의 실패 상태는 그대로(앱의 폴백·재시도가 이 숫자를 봄)
+  for (const up of [400, 404, 429, 500, 503]) {
+    proxyStatus = up;
+    const r = await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t, body: textBody() });
+    assert.equal(r.status, up, "그대로 " + up);
+    assert.notEqual(r.data && r.data.error, "ai_upstream_auth");
+  }
+  // 서버 자신의 401(세션 없음·틀린 토큰)은 그대로 401
+  proxyStatus = 200;
+  assert.equal((await call(env, "POST", path("gemini-3.1-flash-lite"), { body: textBody() })).status, 401);
+  assert.equal((await call(env, "POST", path("gemini-3.1-flash-lite"), { token: t + "x", body: textBody() })).status, 401);
+  proxyStatus = 200;
 });
 
 test("오늘의 카드: 명절 날짜는 그 주제, 관리자 권한·지우기, 그림 모델이 안 되면 그림 없이", async () => {
