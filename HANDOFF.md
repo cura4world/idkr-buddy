@@ -1,5 +1,43 @@
 # HANDOFF — 지금 어디까지 왔나
 
+## ▶ 다음 작업 위치: 맥미니 `/Users/arga/NaruveDev/idkr-buddy` (2026-12-10 이전)
+
+윈도우 사본에서는 더 작업하지 않는다. 대화 기록은 넘어가지 않으므로 아래와 이 문서, `CLAUDE.md`, `DECISIONS.md` 가 이어받을 전부다.
+이 절은 `move/win-20261210-main` 가지에 있다(main 은 push 하면 곧 배포라 그대로 둠). main 에 합치는 것은 Arga 승인 뒤.
+
+### 지금 상태 (2026-12-10)
+- 화면: main `111ef061` → Pages #894, 화면 번호 **12.09-894**(문서만 바뀐 배포). 관리자판·회원판·스토어 앱이 이 Pages 를 불러온다 — **main push 는 곧 실제 사용자 반영**.
+- 서버: kata-public Worker **`b796f024`**(`GEMINI_STORE_FALSE` 꺼짐 — 저장소에는 store:false 코드가 있으나 실서버는 보내지 않음).
+- `release/public` `1bf795d2`. 스토어 앱: 1.0.12 게시(2026-11-29), 1.0.13 AAB 는 build-store #13 — 프로덕션 게시 상태는 이 저장소 기록으로는 확인 못 함(Play Console 에서 볼 것).
+- iOS: 조사·설계안 `docs/ios/2026-12-ios-plan.md` 완료. 코드 작업은 시작 안 함.
+
+### 다음 할 일 (순서는 Arga 가 정함)
+1. iOS: 설계안 0장 "아르가님이 정할 것"(언어판 길 (라)③ + 합치는 방식 (마)①, 번들 ID, Apple Developer 가입 방식) → 정해지면 맥에서 Xcode 껍데기부터.
+2. 1.0.14 주소 이전 — 가지 `prep/1.0.13-cloudflare`(origin, 2026-12-10 올림). main 위로 옮겨서 쓴다. 배경 `docs/release/10-cloudflare-move.md`(그 가지에 있음).
+3. 개인정보처리방침의 AI 55일 보관 문구 — 1.0.13 통과 뒤 게시(설계안 6-3).
+4. 새 중계로 옮길 때 `GEMINI_STORE_FALSE="1"`(DECISIONS 36장).
+5. 남은 확인: S21 에서 사전 새 낱말·발음 1번(43차), AI 인증 거절 텔레그램 알림 실제 도착(44차).
+
+### 맥에서 처음 할 것
+- `git clone` → `git config user.email 267304174+cura4world@users.noreply.github.com` → `npm install` → `node scripts/csv-to-seed.js` → `npx playwright install` → `gh auth login` → `npx wrangler login`.
+- 윈도우에서 쓴 판: Node 24.14.1 · npm 11.11.0 · Python 3.14(CI 는 Node 20).
+- 저장소 밖에서 가져와야 하는 파일(git 이 옮기지 않음): `LAB_STATUS.md`·`LAB_INBOX.md`·`security/`·`security-evidence/`(저장소 폴더 안, 커밋 금지), `../kata-kata-dev-summary.md`, 그 밖은 이사 준비 보고서 `20261210-1659-move-prep.report.md` 의 목록.
+
+### 윈도우에 기대는 것 (고치지 않음, 맥에서 만나면 고칠 목록)
+- `.claude/launch.json`(git 밖): `cmd /c` 로 개발 서버를 띄움 → 맥에서는 `VITE_PREVIEW=1 npx vite --port 5199` 식으로 다시 만든다. `.git/info/exclude` 의 `.claude/*` 제외 줄도 새 복제본에는 없다.
+- `CLAUDE.md`: PowerShell 예시, `--outfile=$env:TEMP\...`, "윈도우에는 grep -o 가 없다"·CRLF 주의 문단.
+- `docs/release/08-cloudflare-deploy.md`: 배포 안내가 PowerShell 기준(드라이브 경로 2줄).
+- `docs/release/05-arga-checklist.md`: 키 파일을 base64 로 바꾸는 PowerShell 한 줄.
+- `scripts/gen-phrase-seed.mjs`·`gen-taste-audio.mjs`: 쓰는 법 주석이 `$env:` 형식(코드는 맥에서도 동작).
+- 이 문서·`docs/ios/2026-12-ios-plan.md`·`LAB_STATUS.md` 의 `C:\Naruve Dev\...` 경로(지시서·보고서·Tu tu 저장소)와 `C:\kkrv`(로컬 Android 시험 폴더).
+- `security/SECURITY-GATE.md` 의 PowerShell 예시.
+- `.claude/hooks/*` 는 `python` 없으면 `python3` 를 쓰므로 맥에서도 돈다.
+
+### 주의 (윈도우 세션의 메모에만 있던 것)
+- "폰에 적용해줘" = adb 로 앱 셋 갱신: 스토어(`app.naruve.katakata`)·관리자(`io.github.cura4world.twa`)는 닫고 열기를 두 번(서비스 워커 갱신), 미리보기(`app.naruve.katakata.preview`)는 `build-preview.yml` 산출물을 받아 `adb install -r`. 맥에는 Android platform-tools 를 새로 깔아야 한다.
+- **2026-12-08 Arga: "폰(S21)은 더 만지지 마세요"** — 다시 조작하기 전에 먼저 묻는다.
+- 윈도우 전용 메모(파이썬 heredoc 멈춤, 콘솔 cp949)는 맥에는 해당 없음.
+
 세션을 시작하면 `CLAUDE.md` → `DECISIONS.md` → 이 파일 순서로 읽는다. 이 파일은 **세션을 끝낼 때마다** 고친다.
 상세한 기술 기록은 저장소 밖 개발 요약 `../kata-kata-dev-summary.md`(로컬 파일, 이 저장소에는 없음)가 정본이다. 여기에는 복제하지 않는다.
 
