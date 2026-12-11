@@ -10,6 +10,7 @@
 - 서버: kata-public Worker **`b796f024`**(`GEMINI_STORE_FALSE` 꺼짐 — 저장소에는 store:false 코드가 있으나 실서버는 보내지 않음).
 - `release/public` `1bf795d2`. 스토어 앱: 1.0.12 게시(2026-11-29), 1.0.13 AAB 는 build-store #13 — 프로덕션 게시 상태는 이 저장소 기록으로는 확인 못 함(Play Console 에서 볼 것).
 - iOS: 조사·설계안 `docs/ios/2026-12-ios-plan.md` 완료. 코드 작업은 시작 안 함.
+- 관리자판·회원판 APK: 맥에서 빌드 — 가지 `admin-apk/mac-2026-12`, 문서 `docs/release/11-admin-apk-mac.md`, 보관 `_data/kata-kata/apk-builds` (2026-12-11 build-apk #29 성공, versionCode 29, allowBackup false, 서명 예전과 같음, 폰 설치 전 · main 에 합치기 전).
 
 ### 다음 할 일 (순서는 Arga 가 정함)
 1. iOS: 설계안 0장 "아르가님이 정할 것"(언어판 길 (라)③ + 합치는 방식 (마)①, 번들 ID, Apple Developer 가입 방식) → 정해지면 맥에서 Xcode 껍데기부터.
@@ -21,7 +22,7 @@
 ### 맥에서 처음 할 것
 - **끝남(2026-12-11)**: 저장소 이메일 설정 · `npm ci` · seed(41권 3,555단어) · build · tsc · vitest 295 · Playwright 199 통과 · Playwright 브라우저 · `gh` 로그인 · `.claude/launch.json`(개발 서버 5199, git 밖)과 `.git/info/exclude` 의 `.claude/*`.
 - `npx wrangler login`: **끝남(2026-12-11)**.
-- **남음**: Android platform-tools(`adb` 없음, 폰 작업 전에) · `../apk-backup/`(APK 보존본)은 맥에서 못 찾음.
+- Android platform-tools(`adb` 1.0.41 / 37.0.3) 설치 끝남(2026-12-11). APK 보존본은 `../_data/kata-kata/apk-backup/` 으로 옮겨 옴.
 - 맥의 판: Node 26.15.0 · npm 11.21.3 · Python 3.9.6(윈도우는 Node 24.14.1, CI 는 Node 20).
 - **Node 26 에서 `npx playwright install` 은 Chromium 압축 풀기에서 멈춘다**(Playwright 1.58.2). 브라우저를 다시 받을 때: `npx -p node@24 -c 'node node_modules/playwright/cli.js install'`. 테스트 실행은 Node 26 그대로 된다.
 - 저장소 밖 파일: `LAB_STATUS.md`·`LAB_INBOX.md`·`security/`·`security-evidence/`(저장소 폴더 안, 커밋 금지)는 와 있음. 개발 요약은 이제 `../_data/kata-kata/kata-kata-dev-summary.md`(이 문서 다른 곳의 `../kata-kata-dev-summary.md` 는 이 파일).
