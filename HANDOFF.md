@@ -19,9 +19,11 @@
 5. 남은 확인: S21 에서 사전 새 낱말·발음 1번(43차), AI 인증 거절 텔레그램 알림 실제 도착(44차).
 
 ### 맥에서 처음 할 것
-- `git clone` → `git config user.email 267304174+cura4world@users.noreply.github.com` → `npm install` → `node scripts/csv-to-seed.js` → `npx playwright install` → `gh auth login` → `npx wrangler login`.
-- 윈도우에서 쓴 판: Node 24.14.1 · npm 11.11.0 · Python 3.14(CI 는 Node 20).
-- 저장소 밖에서 가져와야 하는 파일(git 이 옮기지 않음): `LAB_STATUS.md`·`LAB_INBOX.md`·`security/`·`security-evidence/`(저장소 폴더 안, 커밋 금지), `../kata-kata-dev-summary.md`, 그 밖은 이사 준비 보고서 `20261210-1659-move-prep.report.md` 의 목록.
+- **끝남(2026-12-11)**: 저장소 이메일 설정 · `npm ci` · seed(41권 3,555단어) · build · tsc · vitest 295 · Playwright 199 통과 · Playwright 브라우저 · `gh` 로그인 · `.claude/launch.json`(개발 서버 5199, git 밖)과 `.git/info/exclude` 의 `.claude/*`.
+- **남음**: `npx wrangler login`(Arga 가 터미널에서) · Android platform-tools(`adb` 없음, 폰 작업 전에) · `../apk-backup/`(APK 보존본)은 맥에서 못 찾음.
+- 맥의 판: Node 26.15.0 · npm 11.21.3 · Python 3.9.6(윈도우는 Node 24.14.1, CI 는 Node 20).
+- **Node 26 에서 `npx playwright install` 은 Chromium 압축 풀기에서 멈춘다**(Playwright 1.58.2). 브라우저를 다시 받을 때: `npx -p node@24 -c 'node node_modules/playwright/cli.js install'`. 테스트 실행은 Node 26 그대로 된다.
+- 저장소 밖 파일: `LAB_STATUS.md`·`LAB_INBOX.md`·`security/`·`security-evidence/`(저장소 폴더 안, 커밋 금지)는 와 있음. 개발 요약은 이제 `../_data/kata-kata/kata-kata-dev-summary.md`(이 문서 다른 곳의 `../kata-kata-dev-summary.md` 는 이 파일).
 
 ### 윈도우에 기대는 것 (고치지 않음, 맥에서 만나면 고칠 목록)
 - `.claude/launch.json`(git 밖): `cmd /c` 로 개발 서버를 띄움 → 맥에서는 `VITE_PREVIEW=1 npx vite --port 5199` 식으로 다시 만든다. `.git/info/exclude` 의 `.claude/*` 제외 줄도 새 복제본에는 없다.
