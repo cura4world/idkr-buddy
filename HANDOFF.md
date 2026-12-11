@@ -20,7 +20,8 @@
 
 ### 맥에서 처음 할 것
 - **끝남(2026-12-11)**: 저장소 이메일 설정 · `npm ci` · seed(41권 3,555단어) · build · tsc · vitest 295 · Playwright 199 통과 · Playwright 브라우저 · `gh` 로그인 · `.claude/launch.json`(개발 서버 5199, git 밖)과 `.git/info/exclude` 의 `.claude/*`.
-- **남음**: `npx wrangler login`(Arga 가 터미널에서) · Android platform-tools(`adb` 없음, 폰 작업 전에) · `../apk-backup/`(APK 보존본)은 맥에서 못 찾음.
+- `npx wrangler login`: **끝남(2026-12-11)**.
+- **남음**: Android platform-tools(`adb` 없음, 폰 작업 전에) · `../apk-backup/`(APK 보존본)은 맥에서 못 찾음.
 - 맥의 판: Node 26.15.0 · npm 11.21.3 · Python 3.9.6(윈도우는 Node 24.14.1, CI 는 Node 20).
 - **Node 26 에서 `npx playwright install` 은 Chromium 압축 풀기에서 멈춘다**(Playwright 1.58.2). 브라우저를 다시 받을 때: `npx -p node@24 -c 'node node_modules/playwright/cli.js install'`. 테스트 실행은 Node 26 그대로 된다.
 - 저장소 밖 파일: `LAB_STATUS.md`·`LAB_INBOX.md`·`security/`·`security-evidence/`(저장소 폴더 안, 커밋 금지)는 와 있음. 개발 요약은 이제 `../_data/kata-kata/kata-kata-dev-summary.md`(이 문서 다른 곳의 `../kata-kata-dev-summary.md` 는 이 파일).
