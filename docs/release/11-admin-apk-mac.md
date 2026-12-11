@@ -46,3 +46,18 @@ adb install -r <apk>                          # -r: 기존 앱 위에 덮어 설
 - `allowBackup` true → false(DECISIONS 15장 7차 S-05). 이미 설치된 앱에 덮어 설치해도 앱 안 데이터는 그대로이고, 안드로이드 자동 백업만 꺼진다.
 - 빌드 뒤 `build-info.txt` 를 산출물에 함께 넣음.
 - 첫 빌드: #29 성공, versionCode 29, 인증서는 윈도우 보존본(2026-11-14)과 같음.
+
+## 홈 화면 아이콘 구분 — 관리자 · 스페셜 (2026-12-11, 시안 C-2, #30 부터)
+스토어 앱과 관리자판이 이름("Kata kata")·아이콘이 같아 홈 화면에서 구별되지 않았다. 관리자판 APK 하나가 판에 따라 아이콘·이름을 바꾼다.
+- **런처 항목 두 개(activity-alias)**: `.LauncherManager`(이름 "Kata 관리자", 파랑 "관리자" 스티커) · `.LauncherSpecial`(이름 "Kata 스페셜", 주황 "스페셜" 스티커).
+  둘 다 `MainActivity` 를 연다. `MainActivity` 자체에는 LAUNCHER 필터가 없다. 처음 설치 때는 스페셜이 켜져 있다.
+- **판 판단**(웹 코드는 고치지 않음): 페이지를 다 불러오면(`onPageFinished`), 그리고 화면에서 사라질 때 `evaluateJavascript` 로 localStorage 를 읽어 판 이름만 돌려받는다. 기준은 `src/lib/access.ts` `getEdition` 과 같다.
+  - 관리자 = `sermon-base` 와 `sermon-key` 가 둘 다 있음(예전 설교문 설정) 또는 `kata-member-profile` 의 `role` 이 `admin`(그 프로필의 `key` 가 `kata-member-key` 와 같을 때만 유효)
+  - 회원 = 위의 유효한 회원 프로필이 있음 또는 `bible-key`(예전 성경 키, 앞뒤 공백 빼고)가 있음
+  - 어느 것도 없으면(공개판·처음 연 상태) 아무것도 바꾸지 않는다. 키 값은 네이티브로 넘어오지 않고 기록하지 않는다.
+- **바뀌는 시점**: 앱이 화면에서 사라질 때(`onStop` — 홈으로 나가기·다른 앱으로 가기)만, 지금 켜진 항목과 판이 다를 때만 `setComponentEnabledSetting(..., DONT_KILL_APP)` 로 맞는 쪽을 먼저 켜고 다른 쪽을 끈다. 쓰는 도중에는 바꾸지 않는다.
+- **처음 한 번은 홈 화면에서 다시 꺼내 놓아야 할 수 있다**: 런처 항목이 바뀌면 삼성 런처가 홈 화면에 놓아 둔 예전 아이콘을 지운다(앱 서랍에는 새 아이콘이 바로 생김).
+  앱 서랍에서 새 아이콘을 길게 눌러 홈 화면에 다시 놓는다. 판이 바뀌지 않는 한 그 뒤로는 다시 바뀌지 않는다.
+- 판을 바꾸면(관리자 회원키를 지우고 회원키를 넣는 등) 다음에 앱에서 나갈 때 아이콘이 따라 바뀐다.
+- 그림: `android/icons/ic_launcher_{foreground_*_432,legacy_*_512}.png`(Pages 에 배포되지 않는 곳). 배경색은 #37C0D2 그대로.
+- 미리보기 APK(`build-preview.yml`, release/public)는 같은 날 "미리보기" 보라 스티커 그림으로 바꿨다(이름은 그대로). 스토어 앱 아이콘은 그대로.
