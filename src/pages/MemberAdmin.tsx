@@ -16,6 +16,8 @@ import {
 import { MemberRole } from "@/lib/member";
 import { PUB, PUB_CARD, PubChip, PubNotice } from "@/components/PubKit";
 
+const APK_FOLDER_URL = "https://drive.google.com/drive/folders/1GeE-Nv64zIHSaKvC8QmyiMF0YH8Ze7Iz";
+
 const fmtDate = (ms: number) => {
   if (!ms) return "";
   try {
@@ -34,11 +36,29 @@ const errText = (e: unknown) => {
   return "서버와 연결하지 못했습니다";
 };
 
-const inviteText = (m: AdminMember) =>
-  "Kata kata 회원키입니다.\n" +
-  m.key + "\n\n" +
-  "앱 → 설정(톱니바퀴) → 회원키 칸에 넣고 '활성화'를 눌러 주세요.\n" +
-  "이 키는 처음 넣은 기기 하나에서만 쓸 수 있습니다.";
+const inviteText = (m: AdminMember) => {
+  const pan = m.role === "admin" ? "관리자" : "스페셜";
+  return (
+    "[Kata kata " + pan + "] 설치 안내\n" +
+    "\n" +
+    "① 앱 받기\n" +
+    "아래 주소를 눌러 'Kata kata 스페셜 ….apk' 파일을 내려받으세요.\n" +
+    APK_FOLDER_URL + "\n" +
+    "(카톡 안에서 받아지지 않으면 주소를 길게 눌러 Chrome으로 열어 주세요)\n" +
+    "\n" +
+    "② 설치\n" +
+    "받은 파일을 누르면 '출처를 알 수 없는 앱' 안내가 나옵니다.\n" +
+    "[설정] → '이 출처 허용'을 켜고, 뒤로 돌아와 [설치]를 누르세요.\n" +
+    "'Play 프로텍트' 경고가 나오면 [세부정보] → [무시하고 설치]를 누르세요.\n" +
+    "\n" +
+    "③ 회원키 넣기\n" +
+    "앱을 열면 나오는 첫 화면 아래 '회원키가 있습니다'를 누르고, 아래 키를 넣은 뒤 [확인]을 누르세요.\n" +
+    "회원키: " + m.key + "\n" +
+    "이 키는 처음 넣은 기기 하나에서만 쓸 수 있습니다.\n" +
+    "\n" +
+    "④ 앱을 한 번 닫았다 열면 아이콘이 'Kata " + pan + "'로 바뀝니다."
+  );
+};
 
 const MemberAdmin = () => {
   const navigate = useNavigate();
