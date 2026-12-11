@@ -94,6 +94,31 @@ jobs:
           </adaptive-icon>
           ICONXML
 
+      # 관리자판·회원판 아이콘 구분(시안 C-2, 2026-12-11). 그림은 android/icons/ (Pages 에 배포되지 않는 곳).
+      # 전경 432(108dp 캔버스)와 레거시 512 를 해상도마다 줄인다. 배경은 위 단계의 #37C0D2 를 같이 쓴다.
+      - name: Edition icons (관리자 · 스페셜)
+        run: |
+          for e in manager special; do
+            fg=android/icons/ic_launcher_foreground_${e}_432.png
+            lg=android/icons/ic_launcher_legacy_${e}_512.png
+            test -f "$fg" || { echo "$fg 이 없습니다"; exit 1; }
+            test -f "$lg" || { echo "$lg 이 없습니다"; exit 1; }
+            for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+              n=${d%%:*}; rest=${d#*:}; s=${rest%%:*}; f=${rest#*:}
+              mkdir -p app/src/main/res/mipmap-$n
+              convert "$lg" -resize ${s}x${s} app/src/main/res/mipmap-$n/ic_launcher_${e}.png
+              convert "$fg" -resize ${f}x${f} app/src/main/res/mipmap-$n/ic_launcher_${e}_foreground.png
+            done
+            mkdir -p app/src/main/res/mipmap-anydpi-v26
+            printf '%s\n' \
+              '<?xml version="1.0" encoding="utf-8"?>' \
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
+              '    <background android:drawable="@color/ic_launcher_background" />' \
+              '    <foreground android:drawable="@mipmap/ic_launcher_'"${e}"'_foreground" />' \
+              '</adaptive-icon>' > app/src/main/res/mipmap-anydpi-v26/ic_launcher_${e}.xml
+          done
+          ls app/src/main/res/mipmap-*/ic_launcher_*
+
       - name: Create WebView Android project
         run: |
           mkdir -p app/src/main/java/io/github/cura4world/twa
@@ -213,11 +238,35 @@ jobs:
                       android:name=".MainActivity"
                       android:exported="true"
                       android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|smallestScreenSize|density|layoutDirection|uiMode">
+                  </activity>
+                  <!-- 홈 화면 항목은 판마다 하나(2026-12-11). 처음 설치 때는 스페셜이 켜져 있고,
+                       MainActivity 가 판을 알아내면 화면에서 사라질 때(onStop) 맞는 쪽으로 바꾼다. -->
+                  <activity-alias
+                      android:name=".LauncherSpecial"
+                      android:targetActivity=".MainActivity"
+                      android:enabled="true"
+                      android:exported="true"
+                      android:label="Kata 스페셜"
+                      android:icon="@mipmap/ic_launcher_special"
+                      android:roundIcon="@mipmap/ic_launcher_special">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
-                  </activity>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".LauncherManager"
+                      android:targetActivity=".MainActivity"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:label="Kata 관리자"
+                      android:icon="@mipmap/ic_launcher_manager"
+                      android:roundIcon="@mipmap/ic_launcher_manager">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
               </application>
           </manifest>
           XML
@@ -240,6 +289,7 @@ jobs:
           import android.webkit.DownloadListener;
           import android.webkit.URLUtil;
           import android.widget.Toast;
+          import android.content.ComponentName;
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.net.Uri;
@@ -342,6 +392,14 @@ jobs:
                               return false;
                           }
                           return true;
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          if (url != null && url.startsWith("https://cura4world.github.io/idkr-buddy")) {
+                              readEdition(false);
+                          }
                       }
                   });
 
@@ -496,6 +554,84 @@ jobs:
                   return super.dispatchGenericMotionEvent(ev);
               }
 
+              // ── 홈 화면 아이콘: 관리자판 / 회원판(스페셜) (2026-12-11) ──────────
+              // 웹 코드는 고치지 않고, 웹의 getEdition(src/lib/access.ts)과 같은 기준으로 localStorage 를 읽는다.
+              // 관리자 = 예전 설교문 설정(sermon-base + sermon-key) 또는 회원 정보의 role 이 admin,
+              // 회원 = 회원키(kata-member-key 와 kata-member-profile 의 key 가 같음) 또는 예전 성경 키(bible-key).
+              // 판 이름만 돌려받고 키 값은 네이티브로 넘기지 않는다. 키가 하나도 없으면(공개판) 아무것도 바꾸지 않는다.
+              private static final String SITE = "https://cura4world.github.io/idkr-buddy";
+              private static final String EDITION_JS =
+                      "(function(){try{"
+                      + "var g=function(k){return localStorage.getItem(k)||'';};"
+                      + "var p=null;"
+                      + "try{var k=g('kata-member-key');var r=localStorage.getItem('kata-member-profile');"
+                      + "if(k&&r){var o=JSON.parse(r);if(o&&o.key===k){p=o;}}}catch(e){}"
+                      + "if((g('sermon-base')!==''&&g('sermon-key')!=='')||(p&&p.role==='admin')){return 'admin';}"
+                      + "if(p||g('bible-key').trim()!==''){return 'member';}"
+                      + "return 'public';"
+                      + "}catch(e){return 'error';}})()";
+              private String knownEdition = "";
+              private boolean stopped = false;
+
+              private void readEdition(final boolean applyAfter) {
+                  if (webView == null) return;
+                  String cur = webView.getUrl();
+                  if (cur == null || !cur.startsWith(SITE)) {
+                      if (applyAfter) applyLauncher();
+                      return;
+                  }
+                  webView.evaluateJavascript(EDITION_JS, new ValueCallback<String>() {
+                      @Override
+                      public void onReceiveValue(String v) {
+                          if (v != null) {
+                              if (v.indexOf("admin") >= 0) {
+                                  knownEdition = "admin";
+                              } else if (v.indexOf("member") >= 0) {
+                                  knownEdition = "member";
+                              } else if (v.indexOf("public") >= 0) {
+                                  knownEdition = "public";
+                              }
+                          }
+                          if (applyAfter && stopped) applyLauncher();
+                      }
+                  });
+              }
+
+              // 쓰는 도중에는 바꾸지 않는다. 화면에서 사라진 뒤(onStop)에만, 켜진 아이콘과 판이 다를 때만.
+              private void applyLauncher() {
+                  boolean admin = "admin".equals(knownEdition);
+                  boolean member = "member".equals(knownEdition);
+                  if (!admin && !member) return;
+                  try {
+                      PackageManager pm = getPackageManager();
+                      ComponentName manager = new ComponentName(this, getPackageName() + ".LauncherManager");
+                      ComponentName special = new ComponentName(this, getPackageName() + ".LauncherSpecial");
+                      boolean managerOn = pm.getComponentEnabledSetting(manager) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                      boolean specialOn = pm.getComponentEnabledSetting(special) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                      if (admin && managerOn && !specialOn) return;
+                      if (member && specialOn && !managerOn) return;
+                      ComponentName on = admin ? manager : special;
+                      ComponentName off = admin ? special : manager;
+                      // 켜기를 먼저 해서 홈 화면 항목이 하나도 없는 순간을 만들지 않는다.
+                      pm.setComponentEnabledSetting(on, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+                      pm.setComponentEnabledSetting(off, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                  } catch (Exception e) {
+                  }
+              }
+
+              @Override
+              protected void onStart() {
+                  super.onStart();
+                  stopped = false;
+              }
+
+              @Override
+              protected void onStop() {
+                  stopped = true;
+                  readEdition(true);
+                  super.onStop();
+              }
+
               @Override
               protected void onSaveInstanceState(Bundle outState) {
                   super.onSaveInstanceState(outState);
@@ -633,6 +769,8 @@ jobs:
             "$BT/aapt2" dump badging kata-kata.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):"
             echo "--- allowBackup (aapt2 dump xmltree)"
             "$BT/aapt2" dump xmltree --file AndroidManifest.xml kata-kata.apk | grep -i "allowBackup" || echo "allowBackup: (없음)"
+            echo "--- launcher aliases (aapt2 dump xmltree)"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml kata-kata.apk | grep -E "E: activity-alias|android:name\(.*Launcher|android:enabled|android:label\(.*Kata" || true
             echo "--- apksigner verify --print-certs"
             "$BT/apksigner" verify --print-certs kata-kata.apk | grep -E "Signer #1 certificate (DN|SHA-256 digest|SHA-1 digest)"
           } > build-info.txt
