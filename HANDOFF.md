@@ -11,6 +11,7 @@
 - `release/public` `1bf795d2`. 스토어 앱: 1.0.12 게시(2026-11-29), 1.0.13 AAB 는 build-store #13 — 프로덕션 게시 상태는 이 저장소 기록으로는 확인 못 함(Play Console 에서 볼 것).
 - iOS: 조사·설계안 `docs/ios/2026-12-ios-plan.md` 완료. 코드 작업은 시작 안 함.
 - 관리자판·회원판 APK: 맥에서 빌드 — 가지 `admin-apk/mac-2026-12`, 문서 `docs/release/11-admin-apk-mac.md`, 보관 `_data/kata-kata/apk-builds` (2026-12-11 build-apk #29 성공, versionCode 29, allowBackup false, 서명 예전과 같음, 폰 설치 전 · main 에 합치기 전).
+- 회원키 관리 안내문에 APK 받기(드라이브 폴더)·설치 안내 추가 — main `99a92c96`, Pages #895 (2026-12-11).
 
 ### 다음 할 일 (순서는 Arga 가 정함)
 1. iOS: 설계안 0장 "아르가님이 정할 것"(언어판 길 (라)③ + 합치는 방식 (마)①, 번들 ID, Apple Developer 가입 방식) → 정해지면 맥에서 Xcode 껍데기부터.
