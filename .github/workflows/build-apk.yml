@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # build-store.yml 과 같은 러너. ubuntu-latest(Ubuntu 26) 위에서 setup-android@v3 가 실패했습니다(2026-11-10).
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -29,11 +30,24 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android Build Tools
-        run: sdkmanager "build-tools;34.0.0" "platforms;android-34"
+      # android-actions/setup-android@v3 는 2026-11 현재 러너에서 실패합니다(Node 24 강제 실행).
+      # build-store.yml 과 같이 러너에 미리 깔린 SDK 를 쓰고, 없으면 명령줄 도구를 직접 받습니다(2026-12-11 맥 이전).
+      - name: Android SDK (러너에 들어 있는 것 사용)
+        run: |
+          if [ -z "$ANDROID_HOME" ] || [ ! -d "$ANDROID_HOME" ]; then
+            export ANDROID_HOME="$HOME/android-sdk"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            curl -sSL -o /tmp/clt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q /tmp/clt.zip -d "$ANDROID_HOME/cmdline-tools"
+            mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKM" || SDKM="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)"
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "build-tools;36.0.0" "platforms;android-36"
 
       - name: Restore signing keystore from secrets
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
@@ -129,7 +143,10 @@ jobs:
 
           android {
               namespace 'io.github.cura4world.twa'
-              compileSdk 34
+              // compileSdk 는 설치한 플랫폼(android-36)에 맞춤. targetSdk 는 34 그대로 —
+              // 35 이상이면 안드로이드가 화면을 상단바 밑까지 그리게(edge-to-edge) 강제하는데,
+              // 이 MainActivity 는 그 처리가 없어 화면이 상단바에 가려진다(2026-12-11).
+              compileSdk 36
               defaultConfig {
                   applicationId 'io.github.cura4world.twa'
                   minSdk 21
@@ -187,7 +204,7 @@ jobs:
                   </intent>
               </queries>
               <application
-                  android:allowBackup="true"
+                  android:allowBackup="false"
                   android:label="@string/app_name"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher"
@@ -600,11 +617,34 @@ jobs:
       - name: Prepare APK
         run: cp app/build/outputs/apk/release/*.apk kata-kata.apk
 
+      # 받은 APK 가 무엇인지 비밀값 없이 확인할 수 있게 함께 넣습니다(2026-12-11).
+      # 패키지·판 번호·allowBackup·서명 인증서 SHA-256·커밋.
+      - name: build-info.txt
+        run: |
+          set -e
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF_NAME"
+            echo "run: $GITHUB_RUN_NUMBER"
+            echo "built_at_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "apk_sha256: $(sha256sum kata-kata.apk | cut -d' ' -f1)"
+            echo "--- aapt2 dump badging (package / sdk)"
+            "$BT/aapt2" dump badging kata-kata.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label):"
+            echo "--- allowBackup (aapt2 dump xmltree)"
+            "$BT/aapt2" dump xmltree --file AndroidManifest.xml kata-kata.apk | grep -i "allowBackup" || echo "allowBackup: (없음)"
+            echo "--- apksigner verify --print-certs"
+            "$BT/apksigner" verify --print-certs kata-kata.apk | grep -E "Signer #1 certificate (DN|SHA-256 digest|SHA-1 digest)"
+          } > build-info.txt
+          cat build-info.txt
+
       # 공개 릴리스에는 올리지 않습니다(2026-11-14). 이 실행의 산출물로만, 14일 동안 보관합니다.
       - name: Upload APK (산출물, 14일 보관)
         uses: actions/upload-artifact@v4
         with:
           name: kata-kata-apk
-          path: kata-kata.apk
+          path: |
+            kata-kata.apk
+            build-info.txt
           retention-days: 14
           if-no-files-found: error
